@@ -1,19 +1,25 @@
+
 name: Application Mac
 on: workflow_dispatch
+
 jobs:
   dmg:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+
       - name: Adresse de la PWA
         run: |
           node -e 'const [o,r]=process.env.GITHUB_REPOSITORY.split("/");const h=o.toLowerCase()+".github.io";const u="https://"+h+"/"+(r.toLowerCase()===h?"":r+"/");require("fs").writeFileSync("url.json",JSON.stringify({url:u}))'
           cat url.json
+
       - run: npm install
       - run: npm run dist
+
       - uses: actions/upload-artifact@v4
         with:
           name: Samitidog-Mac
