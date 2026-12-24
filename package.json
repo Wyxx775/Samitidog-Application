@@ -1,0 +1,39 @@
+{
+  "name": "samitidog-pro",
+  "version": "1.0.0",
+  "description": "Samitidog Pro, éducateur canin",
+  "main": "main.js",
+  "author": "Samitidog",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --mac dmg --x64 --arm64 --publish never",
+    "dist:win": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "fr.samitidog.pro",
+    "productName": "Samitidog Pro",
+    "files": [
+      "main.js",
+      "url.json",
+      "index.html",
+      "icon-*.png",
+      "apple-touch-icon.png",
+      "manifest.webmanifest"
+    ],
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.business",
+      "icon": "build/icon.png",
+      "identity": null
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "icon-512.png"
+    },
+    "afterPack": "./scripts/sign.js"
+  }
+}

@@ -1,0 +1,65 @@
+SAMITIDOG PRO - version autonome, pour tous les appareils
+
+APPAREILS
+- iPhone, iPad, Android : PWA (point 2)
+- Mac : fichier DMG (point 1)
+- Windows : dans ce dossier, "npm install" puis "npm run dist:win" (sur un PC Windows)
+
+1) METTRE SUR GITHUB
+- github.com, New repository (nom : samitidog). Public pour avoir Pages gratuit.
+- "uploading an existing file" : glisse le CONTENU de ce dossier (pas le dossier lui-même), puis Commit.
+- Le dossier .github est caché sur Mac : Cmd + Maj + . dans le Finder pour le voir.
+- Ne mets jamais de clé API, de mot de passe ni de fichier de sauvegarde clients sur GitHub.
+
+2) PWA (iPhone, iPad, Android, ordinateur)
+- Sur le dépôt : Settings, Pages, Source "Deploy from a branch", branche main, dossier / (root), Save.
+- Après 1 à 2 minutes l'adresse apparaît : https://TON-PSEUDO.github.io/samitidog/
+- iPhone : Safari, Partager, "Sur l'écran d'accueil". Android : Chrome, "Installer l'application".
+
+2bis) APPLI MAC (DMG)
+- Active d'abord GitHub Pages (point 2), PUIS fabrique le DMG : il affichera la même appli que l'iPhone.
+- Pour modifier l'appli : change index.html sur GitHub depuis le Mac. L'iPhone et le Mac se mettent à jour
+  seuls (quelques minutes, à l'ouverture de l'appli). Pas besoin de refaire le DMG.
+- Sur un Mac avec Node.js : écris d'abord l'adresse Pages dans url.json, avec le / à la fin.
+- Sans rien installer : onglet Actions, "Application Mac", Run workflow. Attends la fin,
+  puis télécharge "Samitidog-Mac" en bas de la page de l'exécution et décompresse.
+- Ou sur un Mac avec Node.js : npm install puis npm run dist (fichiers dans "dist").
+- Fichier arm64 = Mac Apple Silicon (M1 et plus). L'autre = Mac Intel.
+- Premier lancement (appli non certifiée par Apple) : ouvre-la, puis Réglages Système,
+  Confidentialité et sécurité, "Ouvrir quand même".
+- Si "endommagée" : dans Terminal, xattr -cr "/Applications/Samitidog Pro.app"
+- Windows : sur un PC, npm install puis npm run dist:win
+
+3) SYNCHRO ENTRE TOUS LES APPAREILS (Supabase, gratuit)
+- Crée un compte et un projet sur supabase.com.
+- SQL Editor : colle ceci puis Run.
+    create table app_state(user_id uuid primary key default auth.uid(), data jsonb not null, updated_at timestamptz not null default now());
+    alter table app_state enable row level security;
+    create policy "moi" on app_state for all using (auth.uid()=user_id) with check (auth.uid()=user_id);
+    grant select, insert, update, delete on app_state to authenticated;
+- Authentication, Users : Add user (e-mail + mot de passe, coche "Auto Confirm User").
+- Authentication, Sign In / Providers : désactive les nouvelles inscriptions.
+- Project Settings, API : note l'URL du projet et la clé "anon public".
+- Option pratique : ouvre index.html dans un éditeur, cherche SYNC_URL et SYNC_KEY, colle l'URL et la clé entre les guillemets. Les appareils n'auront plus qu'à saisir l'e-mail et le mot de passe.
+- Sinon, sur chaque appareil : Réglages, Synchronisation : URL, clé, e-mail, mot de passe, Se connecter.
+- Connecte d'abord l'appareil qui a déjà les données. Un appareil vide doit se connecter avant de saisir quoi que ce soit.
+- Une modification part en 1,5 seconde. Chaque appareil vérifie toutes les 10 secondes, et au retour sur l'appli.
+- Si deux appareils modifient hors connexion, la dernière modification gagne.
+
+4) CLAUDE
+Version autonome : clé API dans Réglages (console.anthropic.com, facturation à l'usage, séparée de l'abonnement), à saisir sur chaque appareil.
+Les conversations sont enregistrées et synchronisées avec le reste.
+Dictée : le bouton "Dicter" marche surtout dans Safari ou Chrome. Il peut ne pas marcher dans l'appli installée ni dans le DMG : dans ce cas, utilise le micro du clavier (iPhone, Mac) dans la zone de texte.
+
+5) CARNET DE SANTÉ ET STATS
+Fiche client : date de fin de vaccin de chaque chien. Alerte sur le tableau de bord 30 jours avant, et avertissement si la pension dépasse la date.
+Onglet Statistiques : rendez-vous par mois, occupation des boxes, prestations les plus demandées, clients à relancer.
+
+6) SAUVEGARDES
+- Chaque ajout ou suppression est enregistré sur l'appareil (pastille "Enregistré").
+- Le dernier état de chacun des 7 derniers jours est gardé : Réglages, Versions enregistrées, Restaurer.
+- Sauvegarde manuelle : Réglages, Sauvegarde.
+
+7) LOGO
+Variable LOGO en haut du script de index.html. Il remplace seulement la patte.
+La police Anton se charge depuis Internet. Sans connexion, une police proche la remplace.
