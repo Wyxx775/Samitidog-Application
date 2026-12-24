@@ -210,6 +210,34 @@ button:disabled{opacity:.4;cursor:default}
 .hero .dt::first-letter{text-transform:uppercase}
 @media(min-width:800px){main>.qa,main>.k{max-width:1100px}main.wide>h1,main.wide>.msg{max-width:1240px}}
 </style>
+<style>
+/* Correctifs PWA iPhone : navigation au-dessus des pages et respect de la zone sûre. */
+@media(max-width:799px){
+  #nv{
+    position:fixed;z-index:1000;isolation:isolate;
+    left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));
+    display:flex;flex-wrap:nowrap;align-items:center;gap:2px;
+    max-width:calc(100vw - 20px);overflow-x:auto;overscroll-behavior-x:contain;
+    padding:6px;box-shadow:0 8px 28px rgba(0,0,0,.28);
+    -webkit-overflow-scrolling:touch;
+  }
+  #nv button{flex:0 0 auto;min-width:58px;min-height:48px;padding:8px 10px;touch-action:manipulation}
+  #m{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+}
+@media(min-width:800px){
+  #nv{z-index:1000}
+}
+#app-update{
+  position:fixed;z-index:1100;left:12px;right:12px;
+  bottom:calc(86px + env(safe-area-inset-bottom,0px));
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 14px;background:#171717;color:#fff;border:1px solid #444;
+  border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.35);
+  font:600 14px/1.3 -apple-system,BlinkMacSystemFont,sans-serif;
+}
+#app-update button{flex:none;white-space:nowrap;background:#d4140f;color:#fff;border:0;border-radius:999px;padding:10px 14px}
+@media(min-width:800px){#app-update{left:auto;right:20px;bottom:20px;max-width:440px}}
+</style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -290,7 +318,7 @@ return '<h1>Claude</h1><div class="cc"><div class="cl">'+(selm
 +S.ch.map(function(x){var on=selm?pick.indexOf(x.id)>=0:c&&x.id==c.id;return '<div class="cv"><button class="si'+(on?' on':'')+'" data-a="'+(selm?'pick':'selc')+'" data-id="'+x.id+'"'+(selm?' aria-pressed="'+on+'"':'')+'>'+(selm?(on?'☑ ':'☐ '):'')+esc(x.t)+'</button>'+(selm?'':'<button class="cx" data-a="delcv" data-id="'+x.id+'" aria-label="Supprimer la conversation '+esc(x.t)+'" title="Supprimer">×</button>')+'</div>'}).join('')+'</div>'
 +'<div class="g cm"><div class="chat">'+(ms.length?ms.map(bub).join(''):'<p class="mu" style="margin:0">Essaie : « Ajoute une séance avec Rex demain à 14h » ou « Qu’est-ce que j’ai cette semaine ? ». Les boutons ci-dessous préparent un texte tout fait.</p>')+'</div>'
 +'<div class="tp">'+TPL.map(function(x,i){return '<button class="t" data-a="tpl" data-i="'+i+'">'+x[0]+'</button>'}).join('')+'</div>'
-+'<div class="f"><textarea id="cq" class="w" rows="2" placeholder="Écris ou dicte à Claude… (Entrée pour envoyer)">'+esc(pq)+'</textarea><button class="t" id="mic" data-a="mic">'+ic('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>')+'Dicter</button><button data-a="send">Envoyer</button>'+(c&&ms.length?'<button class="t" data-a="delcv" data-id="'+c.id+'">Supprimer</button>':'')+'</div>'+keep(c)+'</div></div>'}
++'<div class="f"><textarea id="cq" class="w" rows="2" placeholder="Écris ou utilise le micro du clavier iPhone…">'+esc(pq)+'</textarea><button class="t" id="mic" data-a="mic">'+ic('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>')+'Dictée iPhone</button><button data-a="send">Envoyer</button>'+(c&&ms.length?'<button class="t" data-a="delcv" data-id="'+c.id+'">Supprimer</button>':'')+'</div>'+keep(c)+'</div></div>'}
 var cv='week',ca=td(),se='',fo=false,sd='',st='09:00',icsT='';
 function mon(d){return dd(d,-((new Date(d).getUTCDay()+6)%7))}
 function dur(r){return r.h||1}
@@ -463,13 +491,7 @@ selmode:function(){selm=!selm;pick=[];R()},
 pick:function(d){var i=pick.indexOf(d.id);if(i<0)pick.push(d.id);else pick.splice(i,1);R()},
 pickall:function(){pick=pick.length==S.ch.length?[]:S.ch.map(function(x){return x.id});R()},
 delsel:function(){if(!pick.length||!confirm('Supprimer '+pick.length+' conversation(s) ?'))return;var l=pick;pick=[];selm=false;rmc(l)},
-mic:function(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('Dictée indisponible ici : utilise le micro du clavier',1);return}
-if(rec){rec.stop();return}
-rec=new SR();rec.lang='fr-FR';rec.continuous=true;rec.interimResults=false;var b=document.getElementById('mic');if(b)b.classList.add('rec');
-rec.onresult=function(e){var tx='',q=document.getElementById('cq');for(var i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)tx+=e.results[i][0].transcript;if(tx&&q){q.value=(q.value?q.value+' ':'')+tx.trim();pq=q.value}};
-rec.onerror=function(e){toast('Dictée : '+(e.error=='not-allowed'?'micro refusé':e.error),1)};
-rec.onend=function(){rec=null;var b2=document.getElementById('mic');if(b2)b2.classList.remove('rec')};
-try{rec.start()}catch(x){rec=null}},
+mic:function(){var q=document.getElementById('cq');if(!q)return;q.focus();toast('Pour dicter, touche le micro du clavier iPhone.',0)},
 cr:function(d){var r=S.rdv.filter(function(x){return x.id==d.id})[0];if(!r)return;var c=sess();if(!c||c.m.length)c=newS();var lk=dogs().filter(function(x){return x.d.n==r.dog&&(!r.c||r.c==x.c.n)})[0];if(lk)c.dg=lk.k;
 pq='Rédige le compte rendu de séance pour '+(r.c||'le propriétaire')+', chien '+r.dog+', séance « '+r.s+' » du '+fr(r.d)+'. Mes notes : ';tab='ia';an=true;R();var q=document.getElementById('cq');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},
 tpl:function(d){var q=document.getElementById('cq');q.value=TPL[+d.i][1];pq=q.value;q.focus()},
@@ -532,15 +554,43 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)sync
 window.addEventListener('online',sync);setInterval(sync,10000);setTimeout(sync,800)})();
 </script>
 <script>
-/* Mise à jour automatique : quand une nouvelle version est en ligne, l'appli se recharge (jamais pendant une saisie). */
-(function(){if(location.protocol.indexOf('http')!=0)return;var base=null,neuf=false;
-function saisie(){var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return true;if(busy||pq)return true;
-return [].some.call(document.querySelectorAll('input,textarea'),function(e){return e.id!='bk'&&e.type!='file'&&e.value!==e.defaultValue})}
-async function verif(){try{var r=await fetch(location.pathname,{cache:'no-store'});if(r.ok){var t=await r.text();if(base===null)base=t;else neuf=t!==base}}catch(e){}
-if(neuf&&!saisie())location.reload()}
-document.addEventListener('visibilitychange',function(){if(!document.hidden)verif()});
-setInterval(verif,60000);verif()})();
+/* Mises à jour PWA contrôlées : l'utilisateur choisit quand appliquer la nouvelle version. */
+(function(){
+  if(!('serviceWorker' in navigator)||!/^https?:$/.test(location.protocol))return;
+  var registration=null,applying=false,dirty=false;
+  function showUpdate(){
+    if(document.getElementById('app-update')||applying)return;
+    var box=document.createElement('div');box.id='app-update';
+    var label=document.createElement('span');label.textContent='Mise à jour de Samitidog disponible';
+    var btn=document.createElement('button');btn.type='button';btn.textContent='Mettre à jour';
+    btn.addEventListener('click',function(){
+      if(applying)return;
+      var draft=dirty||Array.prototype.some.call(document.querySelectorAll('input:not([type=file]),textarea'),function(el){return el.value&&el.value!==el.defaultValue});
+      if(draft&&!window.confirm('Une mise à jour va recharger Samitidog. Les champs non enregistrés pourraient être perdus. Continuer ?'))return;
+      applying=true;btn.disabled=true;btn.textContent='Mise à jour…';
+      if(registration&&registration.waiting)registration.waiting.postMessage({type:'SKIP_WAITING'});
+      else location.reload();
+    });
+    box.appendChild(label);box.appendChild(btn);document.body.appendChild(box);
+  }
+  document.addEventListener('input',function(){dirty=true},true);
+  document.addEventListener('change',function(){dirty=true},true);
+  navigator.serviceWorker.addEventListener('controllerchange',function(){if(applying)location.reload()});
+  navigator.serviceWorker.register(new URL('sw.js',location.href),{updateViaCache:'none'}).then(function(reg){
+    registration=reg;
+    if(reg.waiting&&navigator.serviceWorker.controller)showUpdate();
+    reg.addEventListener('updatefound',function(){
+      var worker=reg.installing;if(!worker)return;
+      worker.addEventListener('statechange',function(){
+        if(worker.state==='installed'&&navigator.serviceWorker.controller)showUpdate();
+      });
+    });
+    function check(){if(!document.hidden)reg.update().catch(function(){});}
+    document.addEventListener('visibilitychange',check);
+    window.addEventListener('online',check);
+    setInterval(check,300000);
+  }).catch(function(e){console.warn('Mise à jour PWA indisponible',e)});
+})();
 </script>
-<script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')==0)navigator.serviceWorker.register('sw.js')</script>
 </body>
 </html>
