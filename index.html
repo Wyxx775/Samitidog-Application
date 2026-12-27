@@ -298,6 +298,14 @@ button:disabled{opacity:.4;cursor:default}
 .intro-sub{font-size:12px;letter-spacing:.13em;color:#a49b95;margin:10px 0 0;opacity:0;animation:softReveal .8s 1.1s ease forwards}
 .intro-progress{width:clamp(130px,35vw,190px);height:2px;background:rgba(255,255,255,.13);margin:34px auto 0;overflow:hidden;border-radius:9px;opacity:0;animation:softReveal .5s 1.2s ease forwards}
 .intro-progress:after{content:"";display:block;width:100%;height:100%;background:linear-gradient(90deg,transparent,#d4140f,#ff625c,transparent);transform:translateX(-105%);animation:progressSweep 2s 1.25s ease-in-out infinite}
+#samitidog-intro.replay .intro-logo-wrap{animation:logoEnter 1.25s cubic-bezier(.16,1,.3,1) both}
+#samitidog-intro.replay .intro-logo-wrap:before{animation:logoFrame 1.4s .2s cubic-bezier(.16,1,.3,1) both}
+#samitidog-intro.replay .intro-logo-wrap:after{animation:logoHalo 1.7s .25s ease both}
+#samitidog-intro.replay .intro-brand{animation:brandReveal .9s .55s cubic-bezier(.16,1,.3,1) both}
+#samitidog-intro.replay .intro-welcome{animation:softReveal .8s .9s ease both}
+#samitidog-intro.replay .intro-sub{animation:softReveal .8s 1.1s ease both}
+#samitidog-intro.replay .intro-progress{animation:softReveal .5s 1.2s ease both}
+#samitidog-intro.replay .intro-progress:after{animation:progressSweep 2s 1.25s ease-in-out infinite}
 @keyframes logoEnter{0%{opacity:0;transform:translateY(28px) scale(.62) rotate(-12deg);filter:blur(8px)}65%{opacity:1;transform:translateY(-4px) scale(1.05) rotate(3deg);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1) rotate(0)}}
 @keyframes logoFrame{0%{opacity:0;transform:rotate(10deg) scale(.55)}100%{opacity:1;transform:rotate(45deg) scale(1)}}
 @keyframes logoHalo{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:scale(1)}}
