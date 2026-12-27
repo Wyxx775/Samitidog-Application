@@ -46,7 +46,7 @@ nav button.on{color:var(--ac);font-weight:700}
 :root{--bg:#e9eff8;--navy:#12223e;--ac:#ffb703;--card:#fff;--tx:#12223e;--mu:#5d6b82;--ln:#dde5f0}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1424;--card:#16233d;--tx:#eef2fa;--mu:#9aa8c2;--ln:#243453}}
 :root[data-theme="dark"]{--bg:#0b1424;--card:#16233d;--tx:#eef2fa;--mu:#9aa8c2;--ln:#243453}
-#hd{background:var(--navy);color:#fff;display:flex;align-items:center;gap:10px;height:60px;padding:0 18px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.brand-home{display:flex;align-items:center;gap:10px;cursor:pointer;min-width:0;outline-offset:4px}\n#hd{background:var(--navy);color:#fff;display:flex;align-items:center;gap:10px;height:60px;padding:0 18px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
 #hd svg{width:32px;height:32px;color:var(--ac)}
 #hd b{letter-spacing:.16em;font-size:18px;display:block}
 #hd small{display:block;font-size:11px;opacity:.7}
@@ -602,11 +602,11 @@ function U(){save();R()}
 function R(){var rs=document.documentElement.style;rs.setProperty('--ac',S.cfg.c2||'#d4140f');rs.setProperty('--navy',S.cfg.c1||'#0a0a0a');
 var maintenanceLocked=!!S.cfg.maintenance&&sessionStorage.getItem('samitidog-maint-unlocked')!=='1';
 if(maintenanceLocked){var mh=document.getElementById('hd'),mn=document.getElementById('nv'),mm0=document.getElementById('m');mh.innerHTML='<div class="maintenance-brand">🐾 <b>SAMITIDOG</b></div>';mn.innerHTML='';mm0.className='';mm0.innerHTML='<section class="maintenance-screen"><div class="maintenance-symbol">🛠️</div><h1>Application en maintenance</h1><p>Samitidog effectue actuellement des améliorations. Merci de revenir un peu plus tard.</p><div class="maintenance-access"><label for="maintenance-access-code">Accès administrateur</label><input id="maintenance-access-code" type="password" autocomplete="current-password" placeholder="Code de maintenance"><button data-a="maintunlock">Accéder à l’application</button></div></section>';return}
-var lg=LOGO||S.cfg.logo;document.getElementById('hd').innerHTML='<span class="lg">'+(lg?'<img alt="" src="'+esc(lg)+'">':PW)+'</span><div><b><span>SAMI</span>TIDOG</b><small>Éducateur canin</small></div><button data-a="find" style="margin-left:auto" aria-label="Rechercher">Rechercher</button>';
+var lg=LOGO||S.cfg.logo;document.getElementById('hd').innerHTML='<div class="brand-home" role="button" tabindex="0" aria-label="Retour à l’accueil"><span class="lg">'+(lg?'<img alt="" src="'+esc(lg)+'">':PW)+'</span><div><b><span>SAMI</span>TIDOG</b><small>Éducateur canin</small></div></div><button data-a="find" style="margin-left:auto" aria-label="Rechercher">Rechercher</button>';
 var im=document.querySelector('#hd .lg img');if(im)im.onerror=function(){im.parentNode.innerHTML=PW};
 document.getElementById('nv').innerHTML=NAV.map(function(n){return '<button class="'+(n[0]==tab?'on':'')+'" data-a="tab" data-t="'+n[0]+'">'+(ICO[n[0]]||'')+'<span>'+n[1].replace(/^\S+\s/,'')+'</span></button>'}).join('');
 var mm=document.getElementById('m'),a=an;an=false;mm.className=(a?'anim ':'')+((tab=='agenda'||tab=='ia')?'wide':'');mm.innerHTML=V[tab]();if(a)cnt();if(tab=='ia'){var chatBox=document.querySelector('.chat');if(chatBox)chatBox.scrollTop=chatBox.scrollHeight}}
-document.addEventListener('click',function(e){var c=e.target.closest('.dc');if(c&&!e.target.closest('.ev')){var hh=8+Math.floor((e.clientY-c.getBoundingClientRect().top)/48);A.slot({d:c.dataset.d,t:('0'+hh).slice(-2)+':00'});return}
+document.addEventListener('click',function(e){var home=e.target.closest('.brand-home');if(home){tab='today';an=true;R();return}var c=e.target.closest('.dc');if(c&&!e.target.closest('.ev')){var hh=8+Math.floor((e.clientY-c.getBoundingClientRect().top)/48);A.slot({d:c.dataset.d,t:('0'+hh).slice(-2)+':00'});return}
 var b=e.target.closest('button[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b.dataset)});
 document.addEventListener('change',function(e){var t=e.target,u=t.dataset.u;
 if(u){var p=u.split(',');S.cfg[p[0]][+p[1]][p[2]]=p[2]=='n'?t.value:(parseFloat(t.value)||0);save()}
@@ -624,7 +624,7 @@ else if(t.id=='maintenance-code'){S.cfg.maintenanceCode=t.value;save()}
 else if(t.id=='lg'&&t.files[0]){var rd0=new FileReader();rd0.onload=function(){S.cfg.logo=rd0.result;U()};rd0.readAsDataURL(t.files[0])}});
 document.addEventListener('visibilitychange',function(){if(document.hidden)try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}});
 document.addEventListener('input',function(e){if(e.target.id=='cq')pq=e.target.value;if(e.target.id=='hx')fd=e.target.value;if(e.target.id=='fq'){fq=e.target.value;document.getElementById('fr').innerHTML=hits()}});
-document.addEventListener('keydown',function(e){if((e.metaKey||e.ctrlKey)&&e.key=='k'){e.preventDefault();A.find()}if(e.key=='Enter'&&!e.shiftKey&&e.target.id=='cq'){e.preventDefault();A.send()}});
+document.addEventListener('keydown',function(e){if((e.key=='Enter'||e.key==' ')&&e.target.closest&&e.target.closest('.brand-home')){e.preventDefault();tab='today';an=true;R();return}if((e.metaKey||e.ctrlKey)&&e.key=='k'){e.preventDefault();A.find()}if(e.key=='Enter'&&!e.shiftKey&&e.target.id=='cq'){e.preventDefault();A.send()}});
 R();
 </script>
 <script>
