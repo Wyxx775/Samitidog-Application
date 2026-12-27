@@ -283,7 +283,7 @@ async function sample(input,o){
   for(var z of calls){var fc=z.functionCall,t=T.filter(function(x){return x.name===fc.name})[0],result;
    try{if(!t)throw new Error('Outil inconnu : '+fc.name);result=await t.execute(fc.args||{});}
    catch(e){result={error:String(e&&e.message||e)}}
-   responses.push({functionResponse:{name:fc.name,response:{result:result}}});
+   responses.push({functionResponse:{name:fc.name,id:fc.id,response:{result:result}}});
   }
   contents.push({role:'user',parts:responses});
  }
