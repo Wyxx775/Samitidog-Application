@@ -255,7 +255,7 @@ async function getSession(){
  var c={};try{c=JSON.parse(localStorage.getItem('samitidog-sync')||'{}')}catch(e){}
  if(!c.url||!c.key)throw new Error('Synchronisation Supabase non configurée.');
  if(!c.at&&c.rt){
-  var rr=await fetch(c.url.replace(/\\/$/,'')+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:c.key,'content-type':'application/json'},body:JSON.stringify({refresh_token:c.rt})});
+  var rr=await fetch(c.url.replace(/\/$/,'')+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:c.key,'content-type':'application/json'},body:JSON.stringify({refresh_token:c.rt})});
   var jj=await rr.json();if(!rr.ok)throw new Error(jj.error_description||jj.message||'Session Supabase expirée.');
   c.at=jj.access_token;c.rt=jj.refresh_token;c.uid=jj.user&&jj.user.id||c.uid;localStorage.setItem('samitidog-sync',JSON.stringify(c));
  }
@@ -263,12 +263,12 @@ async function getSession(){
  return c;
 }
 async function gemini(contents,decls){
- var c=await getSession(),url=c.url.replace(/\\/$/,'')+'/functions/v1/samitidog-ai';
+ var c=await getSession(),url=c.url.replace(/\/$/,'')+'/functions/v1/samitidog-ai';
  var body=JSON.stringify({contents:contents,tools:decls&&decls.length?[{functionDeclarations:decls}]:undefined});
  var opts={method:'POST',headers:{apikey:c.key,Authorization:'Bearer '+c.at,'content-type':'application/json'},body:body};
  var r=await fetch(url,opts);
  if(r.status===401&&c.rt){
-  var rr=await fetch(c.url.replace(/\\/$/,'')+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:c.key,'content-type':'application/json'},body:JSON.stringify({refresh_token:c.rt})});
+  var rr=await fetch(c.url.replace(/\/$/,'')+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:c.key,'content-type':'application/json'},body:JSON.stringify({refresh_token:c.rt})});
   var jj=await rr.json();if(!rr.ok)throw new Error(jj.error_description||jj.message||'Session Supabase expirée.');
   c.at=jj.access_token;c.rt=jj.refresh_token;c.uid=jj.user&&jj.user.id||c.uid;localStorage.setItem('samitidog-sync',JSON.stringify(c));
   opts.headers.Authorization='Bearer '+c.at;r=await fetch(url,opts);
