@@ -281,43 +281,63 @@ button:disabled{opacity:.4;cursor:default}
 <meta name="mobile-web-app-capable" content="yes">
 <style>
 
-/* Animations globales et écran d'accueil Samitidog */
-#samitidog-intro{position:fixed;inset:0;z-index:5000;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#29201f 0%,#111 48%,#050505 100%);color:#fff;opacity:1;visibility:visible;transition:opacity .65s ease,visibility .65s ease}
-#samitidog-intro::before,#samitidog-intro::after{content:"";position:absolute;width: min(78vw,520px);aspect-ratio:1;border:1px solid rgba(212,20,15,.2);border-radius:50%;animation:introOrbit 9s linear infinite}
-#samitidog-intro::after{width:min(58vw,380px);border-color:rgba(255,255,255,.09);animation-direction:reverse;animation-duration:13s}
-#samitidog-intro.out{opacity:0;visibility:hidden;pointer-events:none}
-.intro-content{position:relative;z-index:1;text-align:center;padding:24px;animation:introRise .9s cubic-bezier(.2,.8,.2,1) both}
-.intro-paw{width:76px;height:76px;margin:0 auto 24px;display:grid;place-items:center;border:1px solid rgba(212,20,15,.55);border-radius:25px;background:linear-gradient(145deg,#262020,#101010);box-shadow:0 12px 55px rgba(212,20,15,.2);font-size:38px;animation:introPaw 1.15s .2s cubic-bezier(.2,.8,.2,1) both}
-.intro-brand{font-family:var(--hf,Impact,sans-serif);font-size:clamp(34px,8vw,58px);letter-spacing:.08em;line-height:1;margin:0;color:#fff}
-.intro-brand span{color:#d4140f}
-.intro-welcome{font-size:16px;letter-spacing:.16em;text-transform:uppercase;color:#e7dfdc;margin:18px 0 7px;animation:introRise .8s .28s both}
-.intro-sub{font-size:13px;color:#a9a09b;letter-spacing:.08em;margin:0;animation:introRise .8s .42s both}
-.intro-line{width:110px;height:2px;margin:28px auto 0;background:linear-gradient(90deg,transparent,#d4140f,transparent);transform-origin:center;animation:introLine 1.4s .35s both}
-@keyframes introRise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
-@keyframes introPaw{0%{opacity:0;transform:scale(.55) rotate(-12deg)}70%{opacity:1;transform:scale(1.08) rotate(4deg)}100%{transform:scale(1) rotate(0)}}
-@keyframes introOrbit{from{transform:rotate(0) scale(.92)}to{transform:rotate(360deg) scale(.92)}}
-@keyframes introLine{from{opacity:0;transform:scaleX(0)}to{opacity:1;transform:scaleX(1)}}
-button,.b,nav button,.g,.person-card,.qa>* ,details.g summary,.brand-home{transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s ease,background-color .22s ease,color .22s ease,border-color .22s ease,filter .22s ease}
-button:active,.b:active,nav button:active{transform:scale(.95)}
-.g,.person-card{transform:translateZ(0)}
-.g:active,.person-card:active{box-shadow:0 5px 18px rgba(0,0,0,.08)}
-.row{transition:background-color .2s ease,padding-left .2s ease}
-.row:active{background:color-mix(in srgb,var(--ac) 7%,var(--card))}
-nav button{will-change:transform}
-nav button.on{animation:navSelect .28s cubic-bezier(.2,.8,.2,1)}
-@keyframes navSelect{0%{transform:scale(.92)}65%{transform:scale(1.045)}100%{transform:scale(1)}}
-.ui-tap{animation:uiTap .36s ease}
-@keyframes uiTap{0%{filter:brightness(1)}45%{filter:brightness(1.2)}100%{filter:brightness(1)}}
-details[open]>.person-body,details[open]>.backup-restore{animation:detailReveal .28s ease both}
-@keyframes detailReveal{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
-input,select,textarea{transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease}
-input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 16%,transparent)}
-@media(prefers-reduced-motion:reduce){#samitidog-intro,#samitidog-intro *,button,.b,nav button,.g,.person-card,.row,input,select,textarea{animation:none!important;transition:none!important}}
 
+/* Direction motion Samitidog — accueil premium et micro-interactions */
+#samitidog-intro{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:hidden;isolation:isolate;background:#080808;color:#fff;opacity:1;visibility:visible;pointer-events:auto;transition:opacity .9s cubic-bezier(.22,1,.36,1),visibility .9s}
+#samitidog-intro:before{content:"";position:absolute;inset:-35%;z-index:-2;background:radial-gradient(ellipse at 50% 46%,rgba(212,20,15,.24),transparent 38%),radial-gradient(ellipse at 15% 85%,rgba(212,20,15,.10),transparent 35%);animation:introGlow 5s ease-in-out infinite alternate}
+#samitidog-intro:after{content:"";position:absolute;z-index:-1;width:min(78vw,620px);aspect-ratio:1;border:1px solid rgba(255,255,255,.09);border-radius:50%;box-shadow:0 0 0 34px rgba(255,255,255,.018),0 0 0 90px rgba(212,20,15,.025);animation:introRing 18s linear infinite}
+#samitidog-intro.out{opacity:0;visibility:hidden;pointer-events:none}
+.intro-content{position:relative;width:min(90vw,520px);padding:30px 20px;text-align:center;display:flex;align-items:center;flex-direction:column}
+.intro-logo-wrap{width:clamp(112px,25vw,154px);height:clamp(112px,25vw,154px);display:grid;place-items:center;margin:0 auto 30px;position:relative;animation:logoEnter 1.25s cubic-bezier(.16,1,.3,1) both}
+.intro-logo-wrap:before,.intro-logo-wrap:after{content:"";position:absolute;inset:-12px;border:1px solid rgba(212,20,15,.5);border-radius:34%;transform:rotate(45deg);animation:logoFrame 1.4s .2s cubic-bezier(.16,1,.3,1) both}
+.intro-logo-wrap:after{inset:-23px;border-color:rgba(255,255,255,.12);transform:rotate(0);border-radius:50%;animation:logoHalo 1.7s .25s ease both}
+.intro-logo{width:100%;height:100%;object-fit:contain;border-radius:28%;position:relative;z-index:1;filter:drop-shadow(0 12px 35px rgba(212,20,15,.34))}
+.intro-brand{font-family:var(--hf,Impact,sans-serif);font-size:clamp(42px,10vw,66px);letter-spacing:.075em;line-height:.95;margin:0;color:#fff;opacity:0;animation:brandReveal .9s .55s cubic-bezier(.16,1,.3,1) forwards}
+.intro-brand span{color:#d4140f}
+.intro-welcome{font-size:clamp(14px,3vw,17px);letter-spacing:.22em;text-transform:uppercase;color:#eee7e2;margin:20px 0 0;opacity:0;animation:softReveal .8s .9s ease forwards}
+.intro-sub{font-size:12px;letter-spacing:.13em;color:#a49b95;margin:10px 0 0;opacity:0;animation:softReveal .8s 1.1s ease forwards}
+.intro-progress{width:clamp(130px,35vw,190px);height:2px;background:rgba(255,255,255,.13);margin:34px auto 0;overflow:hidden;border-radius:9px;opacity:0;animation:softReveal .5s 1.2s ease forwards}
+.intro-progress:after{content:"";display:block;width:100%;height:100%;background:linear-gradient(90deg,transparent,#d4140f,#ff625c,transparent);transform:translateX(-105%);animation:progressSweep 2s 1.25s ease-in-out infinite}
+@keyframes logoEnter{0%{opacity:0;transform:translateY(28px) scale(.62) rotate(-12deg);filter:blur(8px)}65%{opacity:1;transform:translateY(-4px) scale(1.05) rotate(3deg);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1) rotate(0)}}
+@keyframes logoFrame{0%{opacity:0;transform:rotate(10deg) scale(.55)}100%{opacity:1;transform:rotate(45deg) scale(1)}}
+@keyframes logoHalo{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:scale(1)}}
+@keyframes brandReveal{0%{opacity:0;letter-spacing:.35em;transform:translateY(16px);filter:blur(7px)}100%{opacity:1;letter-spacing:.075em;transform:translateY(0);filter:blur(0)}}
+@keyframes softReveal{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes progressSweep{0%{transform:translateX(-105%)}60%,100%{transform:translateX(105%)}}
+@keyframes introGlow{from{transform:scale(.94);opacity:.7}to{transform:scale(1.08);opacity:1}}
+@keyframes introRing{to{transform:rotate(360deg)}}
+
+/* Micro-interactions homogènes sur l'ensemble de l'interface */
+button,.b{transition:transform .24s cubic-bezier(.2,.8,.2,1),filter .22s ease,box-shadow .24s ease,background-color .22s ease}
+button:hover,.b:hover{filter:brightness(1.08);box-shadow:0 7px 20px rgba(0,0,0,.13)}
+button:active,.b:active{transform:translateY(1px) scale(.94);filter:brightness(.94);box-shadow:none}
+nav button{transition:transform .28s cubic-bezier(.16,1,.3,1),background-color .25s ease,color .25s ease,box-shadow .25s ease}
+nav button.on{animation:navPop .42s cubic-bezier(.16,1,.3,1)}
+@keyframes navPop{0%{transform:scale(.88) translateY(3px)}65%{transform:scale(1.07) translateY(-2px)}100%{transform:scale(1)}}
+.g,.person-card,.k div,.msg,.qa button,.ev,.mc{transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease,border-color .25s ease,background-color .25s ease}
+.g:hover,.person-card:hover{box-shadow:0 12px 30px rgba(0,0,0,.075)}
+.person-head{transition:background-color .2s ease,padding .25s ease}
+.person-head:active{background:color-mix(in srgb,var(--ac) 9%,var(--card))}
+.row{transition:background-color .2s ease,padding-left .22s ease}
+.row:active{background:color-mix(in srgb,var(--ac) 8%,var(--card));padding-left:19px}
+.ev:hover,.mc:hover{transform:translateY(-2px);box-shadow:0 5px 14px rgba(0,0,0,.12)}
+details.g>summary .person-chevron{transition:transform .25s ease}
+details.g[open]>summary .person-chevron{transform:rotate(90deg)}
+details[open]>.person-body,details[open]>.backup-restore{animation:detailReveal .34s cubic-bezier(.16,1,.3,1) both}
+@keyframes detailReveal{from{opacity:0;transform:translateY(-9px)}to{opacity:1;transform:translateY(0)}}
+input,select,textarea{transition:border-color .22s ease,box-shadow .22s ease,background-color .22s ease,transform .22s ease}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 17%,transparent)}
+main.anim>*{animation:screenEnter .58s cubic-bezier(.16,1,.3,1) both}
+main.anim>:nth-child(1){animation-delay:.02s}main.anim>:nth-child(2){animation-delay:.07s}main.anim>:nth-child(3){animation-delay:.12s}main.anim>:nth-child(4){animation-delay:.17s}main.anim>:nth-child(5){animation-delay:.22s}main.anim>:nth-child(n+6){animation-delay:.27s}
+@keyframes screenEnter{from{opacity:0;transform:translateY(20px) scale(.985);filter:blur(3px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+.ui-tap{animation:tapFeedback .38s cubic-bezier(.16,1,.3,1)}
+@keyframes tapFeedback{0%{filter:brightness(1)}35%{filter:brightness(1.2)}100%{filter:brightness(1)}}
+#ts{transition:opacity .3s ease,transform .38s cubic-bezier(.16,1,.3,1)}
+@media(prefers-reduced-motion:reduce){#samitidog-intro:before,#samitidog-intro:after,.intro-content,.intro-logo-wrap,.intro-logo-wrap:before,.intro-logo-wrap:after,.intro-brand,.intro-welcome,.intro-sub,.intro-progress,.intro-progress:after{animation:none!important}button,.b,nav button,.g,.person-card,.row,input,select,textarea{transition:none!important}}
 </style>
 </head>
 <body>
-<div id="samitidog-intro" role="status" aria-label="Bienvenue dans Samitidog"><div class="intro-content"><div class="intro-paw" aria-hidden="true">🐾</div><p class="intro-brand"><span>SAMI</span>TIDOG</p><p class="intro-welcome">Bienvenue Mickaël</p><p class="intro-sub">Votre espace professionnel canin</p><div class="intro-line"></div></div></div>
+<div id="samitidog-intro" role="status" aria-label="Bienvenue dans Samitidog"><div class="intro-content"><div class="intro-logo-wrap"><img class="intro-logo" src="icon-512.png" alt="Logo Samitidog"></div><p class="intro-brand"><span>SAMI</span>TIDOG</p><p class="intro-welcome">Bienvenue Mickaël</p><p class="intro-sub">Votre espace professionnel canin</p><div class="intro-progress"></div></div></div>
 <header id="hd"></header>
 <nav id="nv"></nav>
 <main id="m"></main>
@@ -733,21 +753,34 @@ window.addEventListener('online',sync);setInterval(sync,10000);setTimeout(sync,8
 </script>
 <script>
 (function(){
- var screen=document.getElementById('samitidog-intro');
+ var screen=document.getElementById('samitidog-intro'),timer=null,wasHiddenAt=0;
  if(screen){
-  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var close=function(){if(!screen.classList.contains('out'))screen.classList.add('out');};
-  screen.addEventListener('click',close,{once:true});
-  window.setTimeout(close,reduce?350:2800);
-  window.setTimeout(function(){if(screen.parentNode)screen.parentNode.removeChild(screen)},reduce?1000:3600);
+  function showIntro(){
+   clearTimeout(timer);
+   screen.classList.remove('out');
+   screen.style.display='grid';
+   screen.setAttribute('aria-hidden','false');
+   screen.getBoundingClientRect();
+   screen.classList.remove('replay');
+   void screen.offsetWidth;
+   screen.classList.add('replay');
+   timer=setTimeout(function(){screen.classList.add('out');screen.setAttribute('aria-hidden','true')},4300);
+  }
+  showIntro();
+  document.addEventListener('visibilitychange',function(){
+   if(document.hidden){wasHiddenAt=Date.now();return}
+   if(wasHiddenAt&&Date.now()-wasHiddenAt>1200){showIntro()}
+   wasHiddenAt=0;
+  });
+  window.addEventListener('pageshow',function(e){if(e.persisted)showIntro()});
  }
  document.addEventListener('click',function(e){
-  var el=e.target.closest('button,.b,nav button,.person-head,details.g summary,.brand-home');
+  var el=e.target.closest('button,.b,nav button,.person-head,details.g summary,.brand-home,.qa>*');
   if(!el||el.disabled)return;
   el.classList.remove('ui-tap');
   void el.offsetWidth;
   el.classList.add('ui-tap');
-  window.setTimeout(function(){el.classList.remove('ui-tap')},400);
+  window.setTimeout(function(){el.classList.remove('ui-tap')},420);
  },true);
 })();
 </script>
