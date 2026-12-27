@@ -279,8 +279,45 @@ button:disabled{opacity:.4;cursor:default}
 <meta name="theme-color" content="#0a0a0a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<style>
+
+/* Animations globales et écran d'accueil Samitidog */
+#samitidog-intro{position:fixed;inset:0;z-index:5000;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#29201f 0%,#111 48%,#050505 100%);color:#fff;opacity:1;visibility:visible;transition:opacity .65s ease,visibility .65s ease}
+#samitidog-intro::before,#samitidog-intro::after{content:"";position:absolute;width: min(78vw,520px);aspect-ratio:1;border:1px solid rgba(212,20,15,.2);border-radius:50%;animation:introOrbit 9s linear infinite}
+#samitidog-intro::after{width:min(58vw,380px);border-color:rgba(255,255,255,.09);animation-direction:reverse;animation-duration:13s}
+#samitidog-intro.out{opacity:0;visibility:hidden;pointer-events:none}
+.intro-content{position:relative;z-index:1;text-align:center;padding:24px;animation:introRise .9s cubic-bezier(.2,.8,.2,1) both}
+.intro-paw{width:76px;height:76px;margin:0 auto 24px;display:grid;place-items:center;border:1px solid rgba(212,20,15,.55);border-radius:25px;background:linear-gradient(145deg,#262020,#101010);box-shadow:0 12px 55px rgba(212,20,15,.2);font-size:38px;animation:introPaw 1.15s .2s cubic-bezier(.2,.8,.2,1) both}
+.intro-brand{font-family:var(--hf,Impact,sans-serif);font-size:clamp(34px,8vw,58px);letter-spacing:.08em;line-height:1;margin:0;color:#fff}
+.intro-brand span{color:#d4140f}
+.intro-welcome{font-size:16px;letter-spacing:.16em;text-transform:uppercase;color:#e7dfdc;margin:18px 0 7px;animation:introRise .8s .28s both}
+.intro-sub{font-size:13px;color:#a9a09b;letter-spacing:.08em;margin:0;animation:introRise .8s .42s both}
+.intro-line{width:110px;height:2px;margin:28px auto 0;background:linear-gradient(90deg,transparent,#d4140f,transparent);transform-origin:center;animation:introLine 1.4s .35s both}
+@keyframes introRise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@keyframes introPaw{0%{opacity:0;transform:scale(.55) rotate(-12deg)}70%{opacity:1;transform:scale(1.08) rotate(4deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes introOrbit{from{transform:rotate(0) scale(.92)}to{transform:rotate(360deg) scale(.92)}}
+@keyframes introLine{from{opacity:0;transform:scaleX(0)}to{opacity:1;transform:scaleX(1)}}
+button,.b,nav button,.g,.person-card,.qa>* ,details.g summary,.brand-home{transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s ease,background-color .22s ease,color .22s ease,border-color .22s ease,filter .22s ease}
+button:active,.b:active,nav button:active{transform:scale(.95)}
+.g,.person-card{transform:translateZ(0)}
+.g:active,.person-card:active{box-shadow:0 5px 18px rgba(0,0,0,.08)}
+.row{transition:background-color .2s ease,padding-left .2s ease}
+.row:active{background:color-mix(in srgb,var(--ac) 7%,var(--card))}
+nav button{will-change:transform}
+nav button.on{animation:navSelect .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes navSelect{0%{transform:scale(.92)}65%{transform:scale(1.045)}100%{transform:scale(1)}}
+.ui-tap{animation:uiTap .36s ease}
+@keyframes uiTap{0%{filter:brightness(1)}45%{filter:brightness(1.2)}100%{filter:brightness(1)}}
+details[open]>.person-body,details[open]>.backup-restore{animation:detailReveal .28s ease both}
+@keyframes detailReveal{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+input,select,textarea{transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 16%,transparent)}
+@media(prefers-reduced-motion:reduce){#samitidog-intro,#samitidog-intro *,button,.b,nav button,.g,.person-card,.row,input,select,textarea{animation:none!important;transition:none!important}}
+
+</style>
 </head>
 <body>
+<div id="samitidog-intro" role="status" aria-label="Bienvenue dans Samitidog"><div class="intro-content"><div class="intro-paw" aria-hidden="true">🐾</div><p class="intro-brand"><span>SAMI</span>TIDOG</p><p class="intro-welcome">Bienvenue Mickaël</p><p class="intro-sub">Votre espace professionnel canin</p><div class="intro-line"></div></div></div>
 <header id="hd"></header>
 <nav id="nv"></nav>
 <main id="m"></main>
@@ -692,6 +729,26 @@ window.addEventListener('online',sync);setInterval(sync,10000);setTimeout(sync,8
     window.addEventListener('online',check);
     setInterval(check,300000);
   }).catch(function(e){console.warn('Mise à jour PWA indisponible',e)});
+})();
+</script>
+<script>
+(function(){
+ var screen=document.getElementById('samitidog-intro');
+ if(screen){
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var close=function(){if(!screen.classList.contains('out'))screen.classList.add('out');};
+  screen.addEventListener('click',close,{once:true});
+  window.setTimeout(close,reduce?350:2800);
+  window.setTimeout(function(){if(screen.parentNode)screen.parentNode.removeChild(screen)},reduce?1000:3600);
+ }
+ document.addEventListener('click',function(e){
+  var el=e.target.closest('button,.b,nav button,.person-head,details.g summary,.brand-home');
+  if(!el||el.disabled)return;
+  el.classList.remove('ui-tap');
+  void el.offsetWidth;
+  el.classList.add('ui-tap');
+  window.setTimeout(function(){el.classList.remove('ui-tap')},400);
+ },true);
 })();
 </script>
 </body>
