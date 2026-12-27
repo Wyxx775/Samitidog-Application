@@ -20,12 +20,31 @@ serve(async (req) => {
       generationConfig: { temperature: 0.7, maxOutputTokens: 4096 },
     };
     if (Array.isArray(body.tools) && body.tools.length) payload.tools = body.tools;
-    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify(payload),
-    });
-    const data = await upstream.json();
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 35000);
+    let upstream: Response;
+    try {
+      upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") {
+        throw new Error("Google Gemini n'a pas répondu dans les 35 secondes.");
+      }
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
+    const raw = await upstream.text();
+    let data: unknown;
+    try {
+      data = raw ? JSON.parse(raw) : {};
+    } catch {
+      throw new Error(`Réponse Google illisible (HTTP ${upstream.status}).`);
+    }
     return new Response(JSON.stringify(data), { status: upstream.status, headers: { ...cors, "content-type": "application/json" } });
   } catch (error) {
     return new Response(JSON.stringify({ error: { message: error instanceof Error ? error.message : String(error) } }), {
