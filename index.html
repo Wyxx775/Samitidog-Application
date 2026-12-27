@@ -297,7 +297,7 @@ async function sample(input,o){
  }
  return {text:answer||'Action effectuée.',truncated:false};
 }
-window.claude={use:async function(n){if(n==='sample')return sample;if(n==='downloads')return{save:async function(o){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([o.data]));a.download=o.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)}};return null}};
+window.samitidogGemini=sample;window.samitidogDownload=async function(o){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([o.data]));a.download=o.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)};
 })(); 
 </script>
 <script>
@@ -509,7 +509,7 @@ exp:async function(){var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Samitidog
 S.rdv.forEach(function(r){var s=r.d.replace(/-/g,'')+'T'+r.t.replace(':','')+'00',h=+r.t.slice(0,2)+(+r.t.slice(3,5))/60+dur(r),e=r.d.replace(/-/g,'')+'T'+('0'+Math.min(23,Math.floor(h))).slice(-2)+('0'+Math.round((h%1)*60)).slice(-2)+'00';
 L.push('BEGIN:VEVENT','UID:'+r.id+'@samitidog','DTSTAMP:'+s,'DTSTART:'+s,'DTEND:'+e,'SUMMARY:'+(r.s+' - '+r.dog).replace(/[,;\n]/g,' '),'DESCRIPTION:'+('Client : '+r.c).replace(/[,;\n]/g,' '),'END:VEVENT')});
 L.push('END:VCALENDAR');var txt=L.join('\r\n');
-try{var dlc=await window.claude.use('downloads');if(!dlc)throw 0;await dlc.save({filename:'samitidog-agenda.ics',data:txt});msg='Fichier .ics prêt.'}catch(x){msg=x&&x.code=='declined'?'':'Téléchargement indisponible ici : copie le texte ci-dessous dans un fichier .ics.';if(!(x&&x.code=='declined'))icsT=txt}R()},
+try{var dlc=window.samitidogDownload;if(!dlc)throw 0;await dlc({filename:'samitidog-agenda.ics',data:txt});msg='Fichier .ics prêt.'}catch(x){msg=x&&x.code=='declined'?'':'Téléchargement indisponible ici : copie le texte ci-dessous dans un fichier .ics.';if(!(x&&x.code=='declined'))icsT=txt}R()},
 imp:function(x){x=x.replace(/\r?\n[ \t]/g,'');var n=0;
 x.split('BEGIN:VEVENT').slice(1).forEach(function(b){var ls=b.split(/\r?\n/),g=function(k){for(var i=0;i<ls.length;i++)if(ls[i].indexOf(k)==0)return ls[i].slice(ls[i].indexOf(':')+1);return ''};
 var ds=g('DTSTART').match(/(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d))?/);if(!ds)return;var id=g('UID').replace(/[^\w@.-]/g,'')||uid();if(S.rdv.some(function(r){return r.id==id}))return;
@@ -518,7 +518,7 @@ msg=n+' événement(s) importé(s). Les heures sont lues telles quelles, sans fu
 send:async function(){var q=v('cq');if(!q||busy)return;pq='';var c=sess()||newS();if(!c.m.length)c.t=q.slice(0,32);c.m.push({role:'user',content:q});c.m.push({role:'assistant',content:'…'});c.ts=Date.now();busy=true;R();var ix=c.m.length-1,
 sys='Tu es l’assistant de Mickaël, éducateur canin (Samitidog, Le Pin, 77). Nous sommes le '+new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' ('+td()+'). Utilise les outils pour lire et modifier l’agenda (de 8h à 18h), les clients, la pension et les formations. Pour les textes (compte rendu, plan, nouvelles de pension, posts, réponses), écris-les prêts à envoyer, ton simple et chaleureux. Réponds en français, brièvement. Si une information manque (date, heure, chien), demande-la.\n\n',
 msgs=c.m.slice(0,ix).map(function(m,k){return {role:m.role,content:(k==0?sys:'')+m.content}});
-try{var sm=await window.claude.use('sample');if(!sm)throw {code:'none'};var o=await sm(msgs,{cache:false,tools:TOOLS(),onText:function(z){c.m[ix].content=z.text;var e=document.getElementById('cl'+ix);if(e)e.textContent=z.text;var h=document.querySelector('.chat');if(h)h.scrollTop=h.scrollHeight}});c.m[ix].content=o.text||'Fait.'}
+try{var sm=window.samitidogGemini;if(!sm)throw {code:'none'};var o=await sm(msgs,{cache:false,tools:TOOLS(),onText:function(z){c.m[ix].content=z.text;var e=document.getElementById('cl'+ix);if(e)e.textContent=z.text;var h=document.querySelector('.chat');if(h)h.scrollTop=h.scrollHeight}});c.m[ix].content=o.text||'Fait.'}
 catch(e){c.m[ix].content=(e&&(e.code=='none'||e.code=='not_granted'))?'Gemini : '+((e&&e.message)||'connexion impossible.'):'Erreur : '+((e&&e.message)||e)}
 busy=false;U()},
 newc:function(){var c=sess();if(!c||c.m.length)newS();else S.cc=c.id;U()},
