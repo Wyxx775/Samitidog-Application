@@ -347,9 +347,57 @@ nav button.ui-tap{animation:navTap .5s cubic-bezier(.16,1,.3,1)!important}
 #ts{transition:opacity .3s ease,transform .38s cubic-bezier(.16,1,.3,1)}
 @media(prefers-reduced-motion:reduce){#samitidog-intro:before,#samitidog-intro:after,.intro-content,.intro-logo-wrap,.intro-logo-wrap:before,.intro-logo-wrap:after,.intro-brand,.intro-welcome,.intro-sub,.intro-progress,.intro-progress:after{animation:none!important}button,.b,nav button,.g,.person-card,.row,input,select,textarea{transition:none!important}}
 </style>
+
+<style id="motion-design-refresh">
+/* Intro motion design : composition courte, texte intégré et chargement visible */
+#samitidog-intro{background:#070707!important;opacity:1;transition:opacity .42s ease,visibility .42s ease!important}
+#samitidog-intro.out{opacity:0!important;visibility:hidden!important}
+.intro-scene{position:relative;isolation:isolate;width:100%;height:100%;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#35100f 0%,#160909 35%,#070707 72%)}
+.intro-scene:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.22;background:linear-gradient(115deg,transparent 35%,rgba(212,20,15,.3) 50%,transparent 65%);transform:translateX(-100%);animation:sceneSweep 1.7s .15s ease-out both}
+.intro-orbit{position:absolute;left:50%;top:50%;width:min(78vw,430px);aspect-ratio:1;border:1px solid rgba(255,255,255,.11);border-radius:50%;transform:translate(-50%,-50%);animation:orbitIn .9s cubic-bezier(.16,1,.3,1) both}
+.intro-orbit-a:before,.intro-orbit-b:before{content:"";position:absolute;width:7px;height:7px;top:10%;left:18%;border-radius:50%;background:#ff4038;box-shadow:0 0 18px 5px rgba(212,20,15,.55)}
+.intro-orbit-b{width:min(96vw,540px);border-color:rgba(212,20,15,.18);transform:translate(-50%,-50%) rotate(-24deg) scale(.9);animation:orbitSpin 5s linear infinite}
+.intro-orbit-b:before{top:72%;left:83%;width:4px;height:4px;background:#fff;box-shadow:0 0 14px #fff}
+.intro-light{position:absolute;width:min(55vw,280px);aspect-ratio:1;border-radius:50%;background:#d4140f;filter:blur(100px);opacity:.2;animation:lightPulse 2.4s ease-in-out infinite alternate}
+.intro-content{z-index:2;width:min(92vw,480px);padding:24px 18px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.intro-logo-wrap{width:clamp(76px,18vw,104px);height:clamp(76px,18vw,104px);margin:0 0 23px;animation:logoCinematic .8s cubic-bezier(.16,1,.3,1) both}
+.intro-logo-wrap:before{inset:-9px;border:1px solid rgba(255,65,58,.65);border-radius:30%;animation:frameDraw .75s .12s ease-out both}
+.intro-logo-wrap:after{inset:-17px;border:1px solid rgba(255,255,255,.18);animation:haloExpand .9s .1s ease-out both}
+.intro-logo{border-radius:25%;filter:drop-shadow(0 10px 28px rgba(212,20,15,.5))}
+.intro-kicker{font-size:9px;font-weight:800;letter-spacing:.25em;color:#e3b9b6;margin:0 0 10px;opacity:0;animation:textRise .48s .22s ease-out forwards}
+.intro-welcome{font-family:var(--hf,Impact,sans-serif);font-size:clamp(29px,7vw,43px);font-weight:400;line-height:1.04;letter-spacing:.015em;text-transform:none;color:#fff;margin:0;opacity:0;text-shadow:0 5px 25px rgba(0,0,0,.4);animation:textFocus .62s .3s cubic-bezier(.16,1,.3,1) forwards}
+.intro-welcome strong{color:#ff3932;font-weight:400}
+.intro-brand{font-family:var(--hf,Impact,sans-serif);font-size:clamp(16px,4vw,20px);letter-spacing:.3em;line-height:1;margin:13px 0 0 0;color:#e8e1de;opacity:0;animation:textRise .5s .55s ease-out forwards}
+.intro-brand span{color:#ff3932}
+.intro-loading{width:min(58vw,210px);margin-top:30px;display:flex;flex-direction:column;gap:9px;align-items:center;opacity:0;animation:textRise .45s .68s ease-out forwards}
+.intro-loading span{font-size:9px;letter-spacing:.13em;text-transform:uppercase;color:#b8aaa6}
+.intro-loading i{display:block;width:100%;height:2px;overflow:hidden;background:rgba(255,255,255,.16);border-radius:10px}
+.intro-loading i b{display:block;width:38%;height:100%;background:linear-gradient(90deg,#d4140f,#ff756f);box-shadow:0 0 12px #d4140f;animation:loadingRun .9s ease-in-out infinite}
+.intro-bottom-line{position:absolute;bottom:0;left:0;width:100%;height:3px;background:rgba(255,255,255,.08);transform-origin:left;animation:bottomLine 2.35s linear both}
+@keyframes logoCinematic{0%{opacity:0;transform:translateY(30px) scale(.55) rotate(-14deg);filter:blur(9px)}70%{opacity:1;transform:translateY(-4px) scale(1.06) rotate(3deg);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1) rotate(0)}}
+@keyframes frameDraw{from{opacity:0;transform:rotate(0) scale(.55)}to{opacity:1;transform:rotate(45deg) scale(1)}}
+@keyframes haloExpand{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:scale(1)}}
+@keyframes orbitIn{from{opacity:0;transform:translate(-50%,-50%) scale(.65)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes orbitSpin{to{transform:translate(-50%,-50%) rotate(336deg) scale(.9)}}
+@keyframes lightPulse{from{transform:scale(.8);opacity:.12}to{transform:scale(1.16);opacity:.25}}
+@keyframes sceneSweep{to{transform:translateX(100%)}}
+@keyframes textRise{from{opacity:0;transform:translateY(13px);filter:blur(4px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@keyframes textFocus{0%{opacity:0;transform:translateY(16px) scale(.92);filter:blur(8px);letter-spacing:.14em}100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0);letter-spacing:.015em}}
+@keyframes loadingRun{0%{transform:translateX(-115%)}100%{transform:translateX(270%)}}
+@keyframes bottomLine{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+/* Retour tactile plus expressif : impact, rebond et onde lumineuse */
+button,.b,.si,.sn{position:relative;isolation:isolate;overflow:hidden;transition:transform .22s cubic-bezier(.2,.8,.2,1),filter .2s ease,box-shadow .22s ease}
+.ui-tap{animation:motionTap .46s cubic-bezier(.16,1,.3,1)!important;z-index:3}
+.ui-tap:after{content:"";position:absolute;inset:0;border:2px solid rgba(255,255,255,.8);border-radius:inherit;pointer-events:none;animation:tapWave .46s ease-out both}
+@keyframes motionTap{0%{transform:scale(1)}22%{transform:scale(.91)}58%{transform:scale(1.065) translateY(-2px);filter:brightness(1.22);box-shadow:0 8px 24px rgba(212,20,15,.3)}78%{transform:scale(.985)}100%{transform:scale(1);filter:brightness(1);box-shadow:none}}
+@keyframes tapWave{0%{opacity:.9;transform:scale(.88)}100%{opacity:0;transform:scale(1.18)}}
+nav button.ui-tap{animation:navMotionTap .48s cubic-bezier(.16,1,.3,1)!important}
+@keyframes navMotionTap{0%{transform:scale(1)}25%{transform:scale(.84) rotate(-2deg)}65%{transform:scale(1.12) translateY(-3px)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.intro-scene:before,.intro-orbit,.intro-orbit-b,.intro-light,.intro-logo-wrap,.intro-logo-wrap:before,.intro-logo-wrap:after,.intro-kicker,.intro-welcome,.intro-brand,.intro-loading,.intro-loading i b,.intro-bottom-line{animation:none!important;opacity:1!important;filter:none!important}}
+</style>
 </head>
 <body>
-<div id="samitidog-intro" role="status" aria-label="Bienvenue dans Samitidog"><div class="intro-content"><div class="intro-logo-wrap"><img class="intro-logo" src="icon-512.png" alt="Logo Samitidog"></div><p class="intro-brand"><span>SAMI</span>TIDOG</p><p class="intro-welcome">Bienvenue Mickaël</p><p class="intro-sub">Votre espace professionnel canin</p><div class="intro-progress"></div></div></div>
+<div id="samitidog-intro" role="status" aria-label="Bienvenue Mickaël"><div class="intro-scene"><div class="intro-orbit intro-orbit-a"></div><div class="intro-orbit intro-orbit-b"></div><div class="intro-light"></div><div class="intro-content"><div class="intro-logo-wrap"><img class="intro-logo" src="icon-512.png" alt="Logo Samitidog"></div><p class="intro-kicker">VOTRE ESPACE PROFESSIONNEL CANIN</p><p class="intro-welcome">Bienvenue <strong>Mickaël</strong></p><p class="intro-brand"><span>SAMI</span>TIDOG</p><div class="intro-loading"><span>Chargement de votre espace</span><i><b></b></i></div></div><div class="intro-bottom-line"></div></div></div>
 <header id="hd"></header>
 <nav id="nv"></nav>
 <main id="m"></main>
@@ -776,7 +824,7 @@ window.addEventListener('online',sync);setInterval(sync,10000);setTimeout(sync,8
    screen.classList.remove('replay');
    void screen.offsetWidth;
    screen.classList.add('replay');
-   timer=setTimeout(function(){screen.classList.add('out');screen.setAttribute('aria-hidden','true')},3200);
+   timer=setTimeout(function(){screen.classList.add('out');screen.setAttribute('aria-hidden','true')},2450);
   }
   showIntro();
   document.addEventListener('visibilitychange',function(){
@@ -792,7 +840,7 @@ window.addEventListener('online',sync);setInterval(sync,10000);setTimeout(sync,8
   el.classList.remove('ui-tap');
   void el.offsetWidth;
   el.classList.add('ui-tap');
-  window.setTimeout(function(){el.classList.remove('ui-tap')},420);
+  window.setTimeout(function(){el.classList.remove('ui-tap')},500);
  },true);
 })();
 </script>
