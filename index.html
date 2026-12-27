@@ -250,20 +250,47 @@ button:disabled{opacity:.4;cursor:default}
 <nav id="nv"></nav>
 <main id="m"></main>
 <script>
-(function(){var KEY='samitidog-key';window.__standalone=true;
-function key(){try{return localStorage.getItem(KEY)||''}catch(e){return ''}}
-async function call(msgs,tools){var r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:4000,messages:msgs,tools:tools})});var j=await r.json();if(!r.ok)throw {code:'api',message:(j.error&&j.error.message)||String(r.status)};return j}
-async function sample(input,o){o=o||{};if(!key())throw {code:'not_granted',message:'Ajoute ta clé API dans Réglages.'};
-var msgs=typeof input=='string'?[{role:'user',content:input}]:input.map(function(m){return{role:m.role,content:m.content}});
-var T=o.tools||[],tools=T.map(function(t){return{name:t.name,description:t.description,input_schema:t.inputSchema||{type:'object',properties:{}}}}),text='';
-for(var n=0;n<6;n++){var j=await call(msgs,tools.length?tools:undefined);msgs.push({role:'assistant',content:j.content});
-var tx=j.content.filter(function(b){return b.type=='text'}).map(function(b){return b.text}).join('');
-if(tx){text=tx;if(o.onText)o.onText({text:text,delta:tx})}
-var uses=j.content.filter(function(b){return b.type=='tool_use'});if(!uses.length||j.stop_reason!='tool_use')break;
-var res=[];for(var u of uses){var t=T.filter(function(x){return x.name==u.name})[0],out,err=false;try{out=JSON.stringify(await t.execute(u.input))}catch(e){out=String((e&&e.message)||e);err=true}res.push({type:'tool_result',tool_use_id:u.id,content:out,is_error:err})}
-msgs.push({role:'user',content:res})}
-return {text:text,truncated:false}}
-window.claude={use:async function(n){if(n=='sample')return sample;if(n=='downloads')return{save:async function(o){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([o.data]));a.download=o.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)}};return null}}})();
+(function(){
+async function getSession(){
+ var c={};try{c=JSON.parse(localStorage.getItem('samitidog-sync')||'{}')}catch(e){}
+ if(!c.url||!c.key)throw new Error('Synchronisation Supabase non configurée.');
+ if(!c.at&&c.rt){
+  var rr=await fetch(c.url.replace(/\\/$/,'')+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:c.key,'content-type':'application/json'},body:JSON.stringify({refresh_token:c.rt})});
+  var jj=await rr.json();if(!rr.ok)throw new Error(jj.error_description||jj.message||'Session Supabase expirée.');
+  c.at=jj.access_token;c.rt=jj.refresh_token;c.uid=jj.user&&jj.user.id||c.uid;localStorage.setItem('samitidog-sync',JSON.stringify(c));
+ }
+ if(!c.at)throw new Error('Connecte-toi à Supabase dans Réglages pour utiliser Gemini.');
+ return c;
+}
+async function gemini(contents,decls){
+ var c=await getSession(),url=c.url.replace(/\\/$/,'')+'/functions/v1/samitidog-ai';
+ var r=await fetch(url,{method:'POST',headers:{apikey:c.key,Authorization:'Bearer '+c.at,'content-type':'application/json'},body:JSON.stringify({contents:contents,tools:decls&&decls.length?[{functionDeclarations:decls}]:undefined})});
+ var j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||j.error||j.message||('Erreur serveur '+r.status));return j;
+}
+async function sample(input,o){
+ o=o||{};var T=o.tools||[],decls=T.map(function(t){return {name:t.name,description:t.description,parameters:t.inputSchema||{type:'object',properties:{}}}});
+ var contents=(typeof input==='string'?[{role:'user',content:input}]:input).map(function(m){return {role:m.role==='assistant'?'model':'user',parts:[{text:m.content||''}]};});
+ var answer='';
+ for(var n=0;n<8;n++){
+  var j=await gemini(contents,decls),cand=j.candidates&&j.candidates[0],parts=cand&&cand.content&&cand.content.parts||[];
+  if(!cand)throw new Error(j.promptFeedback&&j.promptFeedback.blockReason||'Gemini n’a pas retourné de réponse.');
+  contents.push({role:'model',parts:parts});
+  var txt=parts.filter(function(p){return typeof p.text==='string'}).map(function(p){return p.text}).join('');
+  if(txt){answer=txt;if(o.onText)o.onText({text:txt,delta:txt});}
+  var calls=parts.filter(function(p){return p.functionCall&&p.functionCall.name});
+  if(!calls.length)break;
+  var responses=[];
+  for(var z of calls){var fc=z.functionCall,t=T.filter(function(x){return x.name===fc.name})[0],result;
+   try{if(!t)throw new Error('Outil inconnu : '+fc.name);result=await t.execute(fc.args||{});}
+   catch(e){result={error:String(e&&e.message||e)}}
+   responses.push({functionResponse:{name:fc.name,response:{result:result}}});
+  }
+  contents.push({role:'user',parts:responses});
+ }
+ return {text:answer||'Action effectuée.',truncated:false};
+}
+window.claude={use:async function(n){if(n==='sample')return sample;if(n==='downloads')return{save:async function(o){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([o.data]));a.download=o.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)}};return null}};
+})(); 
 </script>
 <script>
 /* LOGO : mets ici ton logo, par exemple 'logo.png' (fichier à côté de index.html) ou une image 'data:image/png;base64,...'.
@@ -313,7 +340,7 @@ function newS(){S.ch=S.ch||[];var c={id:uid(),t:'Nouvelle conversation',m:[],ts:
 function bub(m,i){return '<div class="bub '+(m.role=='user'?'u':'a')+'" id="cl'+i+'">'+esc(m.content)+'</div>'}
 function CHAT(){S.ch=S.ch||[];var c=sess(),ms=c?c.m:[];
 var ids=S.ch.map(function(x){return x.id});pick=pick.filter(function(i){return ids.indexOf(i)>=0});if(!S.ch.length)selm=false;
-return '<h1>Claude</h1><div class="cc"><div class="cl">'+(selm
+return '<h1>Gemini</h1><div class="cc"><div class="cl">'+(selm
 ?'<button class="sn" data-a="selmode">Terminé</button><button class="sn t" data-a="pickall">'+(pick.length==ids.length?'Tout décocher':'Tout cocher')+'</button><button class="sn" data-a="delsel"'+(pick.length?'':' disabled')+'>Supprimer ('+pick.length+')</button>'
 :'<button class="sn" data-a="newc">+ Nouvelle conversation</button>'+(S.ch.length?'<button class="sn t" data-a="selmode">Sélectionner</button>':''))
 +S.ch.map(function(x){var on=selm?pick.indexOf(x.id)>=0:c&&x.id==c.id;return '<div class="cv"><button class="si'+(on?' on':'')+'" data-a="'+(selm?'pick':'selc')+'" data-id="'+x.id+'"'+(selm?' aria-pressed="'+on+'"':'')+'>'+(selm?(on?'☑ ':'☐ '):'')+esc(x.t)+'</button>'+(selm?'':'<button class="cx" data-a="delcv" data-id="'+x.id+'" aria-label="Supprimer la conversation '+esc(x.t)+'" title="Supprimer">×</button>')+'</div>'}).join('')+'</div>'
@@ -437,7 +464,7 @@ return '<h1>Réglages</h1><h2>Logo et couleurs</h2><div class="g"><div class="f"
 +'<h2>Boxes (nom, prix par nuit)</h2><div class="g">'+lst('boxes')+'</div>'
 +'<h2>Prestations (nom, prix)</h2><div class="g">'+lst('serv')+'</div>'
 +'<h2>Formations (nom, places, prix)</h2><div class="g">'+lst('form',1)+'</div>'
-+(window.__standalone?'<h2>Clé API Claude (pour le chat)</h2><div class="g"><div class="f"><input id="ak" class="w" type="password" autocomplete="off" placeholder="sk-ant-…" value="'+esc(localStorage.getItem('samitidog-key')||'')+'"></div></div>':'')+(window.__syncUI?window.__syncUI():'')+bakUI()+'<h2>Sauvegarde</h2><div class="g"><div class="f"><textarea id="bk" class="w">'+esc(JSON.stringify(S))+'</textarea><button class="w" data-a="restore">Restaurer depuis ce texte</button></div></div>'}
+++(window.__syncUI?window.__syncUI():'')+bakUI()+'<h2>Sauvegarde</h2><div class="g"><div class="f"><textarea id="bk" class="w">'+esc(JSON.stringify(S))+'</textarea><button class="w" data-a="restore">Restaurer depuis ce texte</button></div></div>'}
 };
 var A={
 find:function(){tab='find';an=true;R();document.getElementById('fq').focus()},
@@ -484,7 +511,7 @@ send:async function(){var q=v('cq');if(!q||busy)return;pq='';var c=sess()||newS(
 sys='Tu es l’assistant de Mickaël, éducateur canin (Samitidog, Le Pin, 77). Nous sommes le '+new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' ('+td()+'). Utilise les outils pour lire et modifier l’agenda (de 8h à 18h), les clients, la pension et les formations. Pour les textes (compte rendu, plan, nouvelles de pension, posts, réponses), écris-les prêts à envoyer, ton simple et chaleureux. Réponds en français, brièvement. Si une information manque (date, heure, chien), demande-la.\n\n',
 msgs=c.m.slice(0,ix).map(function(m,k){return {role:m.role,content:(k==0?sys:'')+m.content}});
 try{var sm=await claude.use('sample');if(!sm)throw {code:'none'};var o=await sm(msgs,{cache:false,tools:TOOLS(),onText:function(z){c.m[ix].content=z.text;var e=document.getElementById('cl'+ix);if(e)e.textContent=z.text;var h=document.querySelector('.chat');if(h)h.scrollTop=h.scrollHeight}});c.m[ix].content=o.text||'Fait.'}
-catch(e){c.m[ix].content=(e&&(e.code=='none'||e.code=='not_granted'))?'Claude n’est pas connecté. '+(window.__standalone?'Ajoute ta clé API dans Réglages.':'Ouvre l’appli depuis claude.ai, connecté à ton compte.'):'Erreur : '+((e&&e.message)||e)}
+catch(e){c.m[ix].content=(e&&(e.code=='none'||e.code=='not_granted'))?'Gemini : '+((e&&e.message)||'connexion impossible.'):'Erreur : '+((e&&e.message)||e)}
 busy=false;U()},
 newc:function(){var c=sess();if(!c||c.m.length)newS();else S.cc=c.id;U()},
 selc:function(d){S.cc=d.id;U()},
@@ -522,7 +549,7 @@ else if(t.dataset.vx){var q2=t.dataset.vx.split(',');S.cl.forEach(function(c){if
 else if(t.dataset.cn){S.cl.forEach(function(c){if(c.id==t.dataset.cn)c.no=t.value});save()}
 else if(t.dataset.an){S.assoc.forEach(function(a){if(a.id==t.dataset.an)a.no=t.value});save()}
 else if(t.id=='ct'){var df=document.getElementById('client-dog-fields');if(df)df.style.display=t.value=='assoc'?'none':'contents'}
-else if(t.id=='ak'){try{localStorage.setItem('samitidog-key',t.value.trim())}catch(e){}toast('Clé enregistrée')}
+
 else if(t.id=='c1'||t.id=='c2'){S.cfg[t.id]=t.value;save();R()}
 else if(t.id=='lg'&&t.files[0]){var rd0=new FileReader();rd0.onload=function(){S.cfg.logo=rd0.result;U()};rd0.readAsDataURL(t.files[0])}});
 document.addEventListener('visibilitychange',function(){if(document.hidden)try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}});
