@@ -20,7 +20,7 @@ serve(async (req) => {
       generationConfig: { temperature: 0.7, maxOutputTokens: 4096 },
     };
     if (Array.isArray(body.tools) && body.tools.length) payload.tools = body.tools;
-    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify(payload),
