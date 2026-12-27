@@ -266,7 +266,7 @@ async function gemini(contents,decls){
  var c=await getSession(),url=c.url.replace(/\/$/,'')+'/functions/v1/samitidog-ai';
  var body=JSON.stringify({contents:contents,tools:decls&&decls.length?[{functionDeclarations:decls}]:undefined});
  var opts={method:'POST',headers:{apikey:c.key,Authorization:'Bearer '+c.at,'content-type':'application/json'},body:body};
- var r=await fetch(url,opts);
+ var controller=new AbortController(),timer=setTimeout(function(){controller.abort()},45000),r;opts.signal=controller.signal;try{r=await fetch(url,opts)}catch(e){if(e&&e.name==='AbortError')throw new Error('Délai dépassé : Supabase ou Gemini ne répond pas après 45 secondes.');throw new Error('Connexion à Supabase impossible : '+(e&&e.message||e))}finally{clearTimeout(timer)}
  if(r.status===401&&c.rt){
   var rr=await fetch(c.url.replace(/\/$/,'')+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:c.key,'content-type':'application/json'},body:JSON.stringify({refresh_token:c.rt})});
   var jj=await rr.json();if(!rr.ok)throw new Error(jj.error_description||jj.message||'Session Supabase expirée.');
