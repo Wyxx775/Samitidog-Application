@@ -263,7 +263,7 @@ async function getSession(){
  return c;
 }
 async function nvidiaChat(messages,tools){
- var c=await getSession(),url=c.url.replace(/\\/$/,'')+'/functions/v1/samitidog-ai';
+ var c=await getSession(),url=c.url.replace(/\/$/,'')+'/functions/v1/samitidog-ai';
  var body=JSON.stringify({messages:messages,tools:tools&&tools.length?tools:undefined});
  var opts={method:'POST',headers:{apikey:c.key,Authorization:'Bearer '+c.at,'content-type':'application/json'},body:body};
  async function request(){
@@ -280,7 +280,7 @@ async function nvidiaChat(messages,tools){
  }
  var out=await request(),r=out.r,j=out.j;
  if(r.status===401&&c.rt){
-  var rr=await fetch(c.url.replace(/\\/$/,'')+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:c.key,'content-type':'application/json'},body:JSON.stringify({refresh_token:c.rt})});
+  var rr=await fetch(c.url.replace(/\/$/,'')+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:c.key,'content-type':'application/json'},body:JSON.stringify({refresh_token:c.rt})});
   var jj=await rr.json();if(!rr.ok)throw new Error(jj.error_description||jj.message||'Session Supabase expirée.');
   c.at=jj.access_token;c.rt=jj.refresh_token;c.uid=jj.user&&jj.user.id||c.uid;localStorage.setItem('samitidog-sync',JSON.stringify(c));
   opts.headers.Authorization='Bearer '+c.at;out=await request();r=out.r;j=out.j;
@@ -317,9 +317,7 @@ async function sample(input,o){
  }
  return {text:answer||'Action effectuée.',truncated:false};
 }
-window.samitidogAI=sample;window.samitidogDownload=async function(o){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([o.data]));a.download=o.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)};
-window.samitidogDownload=async function(o){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([o.data]));a.download=o.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)};
-})(); 
+window.samitidogAI=sample;})(); 
 </script>
 <script>
 /* LOGO : mets ici ton logo, par exemple 'logo.png' (fichier à côté de index.html) ou une image 'data:image/png;base64,...'.
