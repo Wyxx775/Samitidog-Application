@@ -338,8 +338,12 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px color-mix(in srgb,v
 main.anim>*{animation:screenEnter .58s cubic-bezier(.16,1,.3,1) both}
 main.anim>:nth-child(1){animation-delay:.02s}main.anim>:nth-child(2){animation-delay:.07s}main.anim>:nth-child(3){animation-delay:.12s}main.anim>:nth-child(4){animation-delay:.17s}main.anim>:nth-child(5){animation-delay:.22s}main.anim>:nth-child(n+6){animation-delay:.27s}
 @keyframes screenEnter{from{opacity:0;transform:translateY(20px) scale(.985);filter:blur(3px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
-.ui-tap{animation:tapFeedback .38s cubic-bezier(.16,1,.3,1)}
-@keyframes tapFeedback{0%{filter:brightness(1)}35%{filter:brightness(1.2)}100%{filter:brightness(1)}}
+.ui-tap{animation:tapFeedback .48s cubic-bezier(.16,1,.3,1)!important;transform-origin:center;will-change:transform,filter;z-index:2;position:relative}
+@keyframes tapFeedback{0%{transform:scale(1) translateY(0);filter:brightness(1);box-shadow:0 0 0 0 rgba(212,20,15,0)}22%{transform:scale(.88) translateY(2px);filter:brightness(1.35);box-shadow:0 0 0 7px rgba(212,20,15,.18)}58%{transform:scale(1.07) translateY(-3px);filter:brightness(1.18);box-shadow:0 7px 22px rgba(212,20,15,.28)}78%{transform:scale(.98) translateY(1px)}100%{transform:scale(1) translateY(0);filter:brightness(1);box-shadow:0 0 0 0 rgba(212,20,15,0)}}
+button:active,.b:active{transform:scale(.9) translateY(2px)!important;filter:brightness(1.25)}
+nav button.ui-tap{animation:navTap .5s cubic-bezier(.16,1,.3,1)!important}
+@keyframes navTap{0%{transform:scale(1)}28%{transform:scale(.82) rotate(-3deg)}62%{transform:scale(1.12) translateY(-4px)}100%{transform:scale(1)}}
+.person-head.ui-tap,details.g summary.ui-tap{animation:tapFeedback .48s cubic-bezier(.16,1,.3,1)!important}
 #ts{transition:opacity .3s ease,transform .38s cubic-bezier(.16,1,.3,1)}
 @media(prefers-reduced-motion:reduce){#samitidog-intro:before,#samitidog-intro:after,.intro-content,.intro-logo-wrap,.intro-logo-wrap:before,.intro-logo-wrap:after,.intro-brand,.intro-welcome,.intro-sub,.intro-progress,.intro-progress:after{animation:none!important}button,.b,nav button,.g,.person-card,.row,input,select,textarea{transition:none!important}}
 </style>
@@ -772,7 +776,7 @@ window.addEventListener('online',sync);setInterval(sync,10000);setTimeout(sync,8
    screen.classList.remove('replay');
    void screen.offsetWidth;
    screen.classList.add('replay');
-   timer=setTimeout(function(){screen.classList.add('out');screen.setAttribute('aria-hidden','true')},4300);
+   timer=setTimeout(function(){screen.classList.add('out');screen.setAttribute('aria-hidden','true')},3200);
   }
   showIntro();
   document.addEventListener('visibilitychange',function(){
@@ -783,8 +787,8 @@ window.addEventListener('online',sync);setInterval(sync,10000);setTimeout(sync,8
   window.addEventListener('pageshow',function(e){if(e.persisted)showIntro()});
  }
  document.addEventListener('click',function(e){
-  var el=e.target.closest('button,.b,nav button,.person-head,details.g summary,.brand-home,.qa>*');
-  if(!el||el.disabled)return;
+  var el=e.target.closest('button,.b,nav button,.person-head,details.g summary,.brand-home,.qa>*,.si,.sn');
+  if(!el||el.disabled||el.closest('#samitidog-intro'))return;
   el.classList.remove('ui-tap');
   void el.offsetWidth;
   el.classList.add('ui-tap');
