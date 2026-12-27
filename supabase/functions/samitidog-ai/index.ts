@@ -1,4 +1,4 @@
-// Supabase Edge Function: Gemini proxy. The Gemini API key stays server-side.
+// Supabase Edge Function: NVIDIA NIM proxy. The NVIDIA API key stays server-side.
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 
 const cors = {
@@ -18,37 +18,38 @@ serve(async (req) => {
   if (req.method !== "POST") return json({ error: { message: "Method not allowed" } }, 405);
 
   try {
-    const key = Deno.env.get("GEMINI_API_KEY");
-    if (!key) throw new Error("Secret GEMINI_API_KEY manquant dans Supabase.");
+    const key = Deno.env.get("NVIDIA_API_KEY");
+    if (!key) throw new Error("Secret NVIDIA_API_KEY manquant dans Supabase.");
 
     const body = await req.json();
-    if (!Array.isArray(body.contents) || body.contents.length === 0) {
-      throw new Error("Conversation vide.");
+    if (!Array.isArray(body.messages) || body.messages.length === 0) {
+      throw new Error("Conversation vide ou invalide.");
     }
 
     const payload: Record<string, unknown> = {
-      contents: body.contents,
-      generationConfig: {
-        maxOutputTokens: 4096,
-        thinkingConfig: { thinkingLevel: "LOW" },
-      },
+      model: Deno.env.get("NVIDIA_MODEL") || "nvidia/nemotron-3.5-lightning-30b-a3b",
+      messages: body.messages,
+      max_tokens: 4096,
+      temperature: 0.4,
+      stream: false,
     };
-    if (Array.isArray(body.tools) && body.tools.length) payload.tools = body.tools;
+    if (Array.isArray(body.tools) && body.tools.length) {
+      payload.tools = body.tools;
+      payload.tool_choice = "auto";
+      payload.parallel_tool_calls = true;
+    }
 
-    const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent";
-    let lastError = "Gemini n'a pas répondu.";
-
-    // Retry transient Google overloads/timeouts instead of failing on the first attempt.
+    let lastError = "NVIDIA n'a pas répondu.";
     for (let attempt = 1; attempt <= 2; attempt++) {
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 45000);
-
+      const timeout = setTimeout(() => controller.abort(), 90000);
       try {
-        const upstream = await fetch(endpoint, {
+        const upstream = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
           method: "POST",
           headers: {
             "content-type": "application/json",
-            "x-goog-api-key": key,
+            "authorization": `Bearer ${key}`,
+            "accept": "application/json",
           },
           body: JSON.stringify(payload),
           signal: controller.signal,
@@ -59,35 +60,31 @@ serve(async (req) => {
         try {
           data = raw ? JSON.parse(raw) : {};
         } catch {
-          throw new Error(`Réponse Google illisible (HTTP ${upstream.status}).`);
+          throw new Error(`Réponse NVIDIA illisible (HTTP ${upstream.status}).`);
         }
 
-        if (upstream.ok) return json(data, upstream.status);
+        if (upstream.ok) return json(data, 200);
 
-        const detail = data?.error?.message || `Erreur Google HTTP ${upstream.status}`;
+        const detail = data?.error?.message || data?.message || `Erreur NVIDIA HTTP ${upstream.status}`;
         lastError = detail;
-
         const retryable = [429, 500, 502, 503, 504].includes(upstream.status);
         if (!retryable || attempt === 2) {
-          console.error("Gemini upstream error", upstream.status, detail);
+          console.error("NVIDIA upstream error", upstream.status, detail);
           return json({ error: { message: detail } }, upstream.status);
         }
       } catch (error) {
         lastError = error instanceof Error && error.name === "AbortError"
-          ? "Gemini a dépassé le délai de 45 secondes."
+          ? "NVIDIA a dépassé le délai de 90 secondes."
           : (error instanceof Error ? error.message : String(error));
-
         if (attempt === 2) {
-          console.error("Gemini request failed", lastError);
+          console.error("NVIDIA request failed", lastError);
           throw new Error(lastError);
         }
       } finally {
         clearTimeout(timeout);
       }
-
-      await new Promise((resolve) => setTimeout(resolve, 1500 * attempt));
+      await new Promise((resolve) => setTimeout(resolve, 1200 * attempt));
     }
-
     throw new Error(lastError);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
