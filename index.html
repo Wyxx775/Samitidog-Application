@@ -259,45 +259,66 @@ async function getSession(){
   var jj=await rr.json();if(!rr.ok)throw new Error(jj.error_description||jj.message||'Session Supabase expirée.');
   c.at=jj.access_token;c.rt=jj.refresh_token;c.uid=jj.user&&jj.user.id||c.uid;localStorage.setItem('samitidog-sync',JSON.stringify(c));
  }
- if(!c.at)throw new Error('Connecte-toi à Supabase dans Réglages pour utiliser Gemini.');
+ if(!c.at)throw new Error('Connecte-toi à Supabase dans Réglages pour utiliser Samitidog.');
  return c;
 }
-async function gemini(contents,decls){
- var c=await getSession(),url=c.url.replace(/\/$/,'')+'/functions/v1/samitidog-ai';
- var body=JSON.stringify({contents:contents,tools:decls&&decls.length?[{functionDeclarations:decls}]:undefined});
+async function nvidiaChat(messages,tools){
+ var c=await getSession(),url=c.url.replace(/\\/$/,'')+'/functions/v1/samitidog-ai';
+ var body=JSON.stringify({messages:messages,tools:tools&&tools.length?tools:undefined});
  var opts={method:'POST',headers:{apikey:c.key,Authorization:'Bearer '+c.at,'content-type':'application/json'},body:body};
- var controller=new AbortController(),timer=setTimeout(function(){controller.abort()},100000),r,j;opts.signal=controller.signal;try{r=await fetch(url,opts);var raw=await r.text();try{j=raw?JSON.parse(raw):{}}catch(parseError){throw new Error('Réponse Supabase illisible (HTTP '+r.status+').')} }catch(e){if(e&&e.name==='AbortError')throw new Error('Délai dépassé : aucune réponse de Gemini après 40 secondes.');throw new Error('Connexion à Supabase impossible : '+(e&&e.message||e))}finally{clearTimeout(timer)}
+ async function request(){
+  var controller=new AbortController(),timer=setTimeout(function(){controller.abort()},100000),r,j;
+  opts.signal=controller.signal;
+  try{
+   r=await fetch(url,opts);var raw=await r.text();
+   try{j=raw?JSON.parse(raw):{}}catch(parseError){throw new Error('Réponse Supabase illisible (HTTP '+r.status+').')}
+  }catch(e){
+   if(e&&e.name==='AbortError')throw new Error('Délai dépassé : NVIDIA n’a pas répondu après 100 secondes.');
+   throw new Error('Connexion à Supabase impossible : '+(e&&e.message||e));
+  }finally{clearTimeout(timer)}
+  return {r:r,j:j};
+ }
+ var out=await request(),r=out.r,j=out.j;
  if(r.status===401&&c.rt){
-  var rr=await fetch(c.url.replace(/\/$/,'')+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:c.key,'content-type':'application/json'},body:JSON.stringify({refresh_token:c.rt})});
+  var rr=await fetch(c.url.replace(/\\/$/,'')+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:c.key,'content-type':'application/json'},body:JSON.stringify({refresh_token:c.rt})});
   var jj=await rr.json();if(!rr.ok)throw new Error(jj.error_description||jj.message||'Session Supabase expirée.');
   c.at=jj.access_token;c.rt=jj.refresh_token;c.uid=jj.user&&jj.user.id||c.uid;localStorage.setItem('samitidog-sync',JSON.stringify(c));
-  opts.headers.Authorization='Bearer '+c.at;r=await fetch(url,opts);
+  opts.headers.Authorization='Bearer '+c.at;out=await request();r=out.r;j=out.j;
  }
- if(!r.ok)throw new Error((j.error&&j.error.message)||j.error||j.message||('Erreur serveur '+r.status));return j;
+ if(!r.ok)throw new Error((j.error&&j.error.message)||j.error||j.message||('Erreur serveur '+r.status));
+ return j;
 }
 async function sample(input,o){
- o=o||{};var T=o.tools||[],decls=T.map(function(t){return {name:t.name,description:t.description,parameters:t.inputSchema||{type:'object',properties:{}}}});
- var contents=(typeof input==='string'?[{role:'user',content:input}]:input).map(function(m){return {role:m.role==='assistant'?'model':'user',parts:[{text:m.content||''}]};});
+ o=o||{};var T=o.tools||[];
+ var decls=T.map(function(t){return {type:'function',function:{name:t.name,description:t.description,parameters:t.inputSchema||{type:'object',properties:{}}}}});
+ var messages=(typeof input==='string'?[{role:'user',content:input}]:input).map(function(m){
+  return {role:(m.role==='assistant'||m.role==='model')?'assistant':'user',content:m.content||''};
+ });
  var answer='';
  for(var n=0;n<8;n++){
-  var j=await gemini(contents,decls),cand=j.candidates&&j.candidates[0],parts=cand&&cand.content&&cand.content.parts||[];
-  if(!cand)throw new Error(j.promptFeedback&&j.promptFeedback.blockReason||'Gemini n’a pas retourné de réponse.');
-  contents.push({role:'model',parts:parts});
-  var txt=parts.filter(function(p){return typeof p.text==='string'}).map(function(p){return p.text}).join('');
-  if(txt){answer=txt;if(o.onText)o.onText({text:txt,delta:txt});}
-  var calls=parts.filter(function(p){return p.functionCall&&p.functionCall.name});
-  if(!calls.length)break;
-  var responses=[];
-  for(var z of calls){var fc=z.functionCall,t=T.filter(function(x){return x.name===fc.name})[0],result;
-   try{if(!t)throw new Error('Outil inconnu : '+fc.name);result=await t.execute(fc.args||{});}
-   catch(e){result={error:String(e&&e.message||e)}}
-   responses.push({functionResponse:{name:fc.name,id:fc.id,response:{result:result}}});
+  var j=await nvidiaChat(messages,decls),m=j.choices&&j.choices[0]&&j.choices[0].message;
+  if(!m)throw new Error(j.error&&j.error.message||'NVIDIA n’a pas retourné de réponse.');
+  messages.push(m);
+  if(typeof m.content==='string'&&m.content){
+   answer=m.content;
+   if(o.onText)o.onText({text:m.content,delta:m.content});
   }
-  contents.push({role:'user',parts:responses});
+  var calls=m.tool_calls||[];
+  if(!calls.length)break;
+  for(var z=0;z<calls.length;z++){
+   var fc=calls[z],fn=fc.function||{},t=T.filter(function(x){return x.name===fn.name})[0],args={},result;
+   try{
+    args=typeof fn.arguments==='string'?JSON.parse(fn.arguments||'{}'):(fn.arguments||{});
+    if(!t)throw new Error('Outil inconnu : '+fn.name);
+    result=await t.execute(args);
+   }catch(e){result={error:String(e&&e.message||e)}}
+   messages.push({role:'tool',tool_call_id:fc.id,content:JSON.stringify(result)});
+  }
  }
  return {text:answer||'Action effectuée.',truncated:false};
 }
-window.samitidogGemini=sample;window.samitidogDownload=async function(o){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([o.data]));a.download=o.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)};
+window.samitidogAI=sample;window.samitidogDownload=async function(o){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([o.data]));a.download=o.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)};
+window.samitidogDownload=async function(o){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([o.data]));a.download=o.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)};
 })(); 
 </script>
 <script>
@@ -349,7 +370,7 @@ function newS(){S.ch=S.ch||[];var c={id:uid(),t:'Nouvelle conversation',m:[],ts:
 function bub(m,i){return '<div class="bub '+(m.role=='user'?'u':'a')+'" id="cl'+i+'">'+esc(m.content)+'</div>'}
 function CHAT(){S.ch=S.ch||[];var c=sess(),ms=c?c.m:[];
 var ids=S.ch.map(function(x){return x.id});pick=pick.filter(function(i){return ids.indexOf(i)>=0});if(!S.ch.length)selm=false;
-return '<h1>Gemini</h1><div class="cc"><div class="cl">'+(selm
+return '<h1>Samitidog</h1><div class="cc"><div class="cl">'+(selm
 ?'<button class="sn" data-a="selmode">Terminé</button><button class="sn t" data-a="pickall">'+(pick.length==ids.length?'Tout décocher':'Tout cocher')+'</button><button class="sn" data-a="delsel"'+(pick.length?'':' disabled')+'>Supprimer ('+pick.length+')</button>'
 :'<button class="sn" data-a="newc">+ Nouvelle conversation</button>'+(S.ch.length?'<button class="sn t" data-a="selmode">Sélectionner</button>':''))
 +S.ch.map(function(x){var on=selm?pick.indexOf(x.id)>=0:c&&x.id==c.id;return '<div class="cv"><button class="si'+(on?' on':'')+'" data-a="'+(selm?'pick':'selc')+'" data-id="'+x.id+'"'+(selm?' aria-pressed="'+on+'"':'')+'>'+(selm?(on?'☑ ':'☐ '):'')+esc(x.t)+'</button>'+(selm?'':'<button class="cx" data-a="delcv" data-id="'+x.id+'" aria-label="Supprimer la conversation '+esc(x.t)+'" title="Supprimer">×</button>')+'</div>'}).join('')+'</div>'
@@ -374,7 +395,7 @@ o+='<button class="mc'+(d.slice(0,7)!=ca.slice(0,7)?' out':'')+(d==t?' now':'')+
 return o+'</div>'}
 function cnt(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;[].forEach.call(document.querySelectorAll('.k b'),function(b){var n=+b.textContent;if(!/^\d+$/.test(b.textContent)||!n)return;var t0=performance.now();(function f(t){var p=Math.min(1,(t-t0)/700);b.textContent=Math.round(n*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)})(t0)})}
 var tab='today',an=true,msg='',pr='',iaK='cr',iaN='';
-var NAV=[['today','🏠 Aujourd’hui'],['agenda','📅 Agenda'],['clients','🐕 Clients'],['pension','🛏️ Pension'],['form','🎓 Formations'],['stats','📊 Statistiques'],['ia','✨ Gemini'],['set','⚙️ Réglages']];
+var NAV=[['today','🏠 Aujourd’hui'],['agenda','📅 Agenda'],['clients','🐕 Clients'],['pension','🛏️ Pension'],['form','🎓 Formations'],['stats','📊 Statistiques'],['ia','✨ Samitidog'],['set','⚙️ Réglages']];
 function toast(t,bad){var e=document.getElementById('ts');if(!e){e=document.createElement('div');e.id='ts';e.setAttribute('role','status');document.body.appendChild(e)}e.textContent=t;e.className=bad?'bad on':'on';clearTimeout(toast.t);toast.t=setTimeout(function(){e.className=''},1400)}
 function save(){try{S.ts=Date.now();localStorage.setItem(K,JSON.stringify(S));snap();toast('Enregistré');if(window.__onsave)window.__onsave()}catch(e){toast('Sauvegarde impossible',1)}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -421,7 +442,7 @@ pen=S.st.filter(function(x){return x.a<=t&&t<x.b}),tk=S.tk||[],
 bars=[0,1,2,3,4,5,6].map(function(i){var d=dd(m,i),n=S.rdv.filter(function(x){return x.d==d}).length;return '<div class="bar'+(d==t?' now':'')+'"><b>'+n+'</b><i style="height:'+Math.max(4,Math.min(80,n*20))+'px"></i><span>'+new Date(d).toLocaleDateString('fr-FR',{weekday:'short',timeZone:'UTC'})+'</span></div>'}).join('');
 function rem(x){var c=S.cl.filter(function(k){return k.n==x.c})[0],tx='Bonjour, petit rappel : rendez-vous demain à '+x.t+' pour '+x.dog+'. À demain ! Mickaël (Samitidog)';return '<div class="row"><span class="av">'+esc((x.dog||'?')[0].toUpperCase())+'</span><div><b>'+esc(x.t)+', '+esc(x.dog)+'</b><small>'+esc(x.c)+'</small></div>'+(c&&c.ph?'<a class="b t" target="_blank" rel="noopener" href="'+wa(c.ph)+'?text='+encodeURIComponent(tx)+'">Prévenir</a>':'')+'</div>'}
 return HERO()
-+'<div class="qa"><button data-a="qa" data-t="agenda">+ Rendez-vous</button><button class="t" data-a="qa" data-t="clients">+ Client</button><button class="t" data-a="qa" data-t="pension">+ Séjour</button><button class="t" data-a="qa" data-t="ia">Demander à Gemini</button></div>'
++'<div class="qa"><button data-a="qa" data-t="agenda">+ Rendez-vous</button><button class="t" data-a="qa" data-t="clients">+ Client</button><button class="t" data-a="qa" data-t="pension">+ Séjour</button><button class="t" data-a="qa" data-t="ia">Demander à Samitidog</button></div>'
 +'<div class="k"><div><b>'+r.length+'</b><span>aujourd’hui</span></div><div><b>'+up.length+'</b><span>cette semaine</span></div><div><b>'+pen.length+'</b><span>en pension</span></div><div><b>'+S.cl.length+'</b><span>clients</span></div></div>'
 +'<div class="dash"><div><h2>Rendez-vous du jour</h2><div class="g">'+(r.map(rrow).join('')||'<div class="row mu">Rien aujourd’hui.</div>')+'</div>'
 +'<h2>7 prochains jours</h2><div class="g">'+(up.map(rrow).join('')||'<div class="row mu">Rien de prévu.</div>')+'</div>'
@@ -434,7 +455,7 @@ agenda:function(){var t=td(),m=mon(ca),r=S.rdv.filter(function(x){return x.id==s
 ttl=cv=='week'?fr(m).slice(0,5)+' au '+fr(dd(m,6)).slice(0,5):new Date(ca).toLocaleDateString('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'});
 return '<h1>Agenda</h1>'+(msg?'<p class="msg">'+esc(msg)+'</p>':'')
 +'<div class="g cal"><div class="ct"><button class="t" data-a="nav" data-n="-1" aria-label="Précédent">&lsaquo;</button><button class="t" data-a="nav" data-n="0">Aujourd’hui</button><button class="t" data-a="nav" data-n="1" aria-label="Suivant">&rsaquo;</button><b>'+esc(ttl)+'</b><button class="t" data-a="cv" data-v="'+(cv=='week'?'month':'week')+'">'+(cv=='week'?'Mois':'Semaine')+'</button></div>'+(cv=='week'?wkv():mov())+'</div>'
-+(r?'<h2>Rendez-vous choisi</h2><div class="g">'+rrow(r)+'<div class="row"><button data-a="cr" data-id="'+r.id+'">Compte rendu avec Gemini (dicter ou écrire)</button></div></div>':'')
++(r?'<h2>Rendez-vous choisi</h2><div class="g">'+rrow(r)+'<div class="row"><button data-a="cr" data-id="'+r.id+'">Compte rendu avec Samitidog (dicter ou écrire)</button></div></div>':'')
 +'<h2>Nouveau rendez-vous</h2><details class="g" '+(fo?'open':'')+'><summary>Remplir le rendez-vous (ou touche un créneau dans la grille)</summary><div class="f"><input id="rd" type="date" value="'+(sd||t)+'"><input id="rt" type="time" min="08:00" max="18:00" value="'+st+'">'+combo('rcs','rc',S.cl.map(function(c){return c.n}),'Client enregistré…')+combo('rgs','rg',dl,'Chien enregistré…')+'<select id="rs">'+opts(S.cfg.serv.map(function(s){return s.n}))+'</select><input id="rh" type="number" step="0.5" min="0.5" value="1" aria-label="Durée en heures"><button class="w" data-a="addrdv">Ajouter</button></div></details>'
 +'<datalist id="cn">'+opts(S.cl.map(function(c){return c.n}))+'</datalist><datalist id="dn">'+opts(dl)+'</datalist>'
 +'<h2>Agenda iPhone et Google</h2><div class="g"><div class="f"><button data-a="exp">Exporter (.ics)</button><label class="b t" style="cursor:pointer">Importer un .ics<input id="ics" type="file" accept=".ics,text/calendar" hidden></label><p class="mu w" style="margin:0">Export : ouvre le fichier sur l’iPhone pour tout ajouter à Calendrier. Import : exporte ton agenda iPhone ou Google en .ics, puis choisis le fichier ici. Ce n’est pas une synchro automatique.</p></div></div>'
@@ -519,8 +540,8 @@ msg=n+' événement(s) importé(s). Les heures sont lues telles quelles, sans fu
 send:async function(){var q=v('cq');if(!q||busy)return;pq='';var c=sess()||newS();if(!c.m.length)c.t=q.slice(0,32);c.m.push({role:'user',content:q});c.m.push({role:'assistant',content:'…'});c.ts=Date.now();busy=true;R();var ix=c.m.length-1,
 sys='Tu es l’assistant de Mickaël, éducateur canin (Samitidog, Le Pin, 77). Nous sommes le '+new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' ('+td()+'). Utilise les outils pour lire et modifier l’agenda (de 8h à 18h), les clients, la pension et les formations. Pour les textes (compte rendu, plan, nouvelles de pension, posts, réponses), écris-les prêts à envoyer, ton simple et chaleureux. Réponds en français, brièvement. Si une information manque (date, heure, chien), demande-la.\n\n',
 msgs=c.m.slice(0,ix).map(function(m,k){return {role:m.role,content:(k==0?sys:'')+m.content}});
-try{var sm=window.samitidogGemini;if(!sm)throw {code:'none'};var o=await sm(msgs,{cache:false,tools:TOOLS(),onText:function(z){c.m[ix].content=z.text;var e=document.getElementById('cl'+ix);if(e)e.textContent=z.text;var h=document.querySelector('.chat');if(h)h.scrollTop=h.scrollHeight}});c.m[ix].content=o.text||'Fait.'}
-catch(e){c.m[ix].content='Erreur Gemini : '+((e&&e.message)||String(e)||'réponse inconnue.')}
+try{var sm=window.samitidogAI;if(!sm)throw {code:'none'};var o=await sm(msgs,{cache:false,tools:TOOLS(),onText:function(z){c.m[ix].content=z.text;var e=document.getElementById('cl'+ix);if(e)e.textContent=z.text;var h=document.querySelector('.chat');if(h)h.scrollTop=h.scrollHeight}});c.m[ix].content=o.text||'Fait.'}
+catch(e){c.m[ix].content='Erreur Samitidog : '+((e&&e.message)||String(e)||'réponse inconnue.')}
 finally{busy=false;U()}},
 newc:function(){var c=sess();if(!c||c.m.length)newS();else S.cc=c.id;U()},
 selc:function(d){S.cc=d.id;U()},
