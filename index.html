@@ -278,7 +278,7 @@ cl:[],rdv:[],st:[],fi:[],tr:[]};
 var S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){S=null}
 if(!S||!S.cfg)S=JSON.parse(JSON.stringify(D));
 if(S.cfg.c1=='#12223e'){S.cfg.c1='#0a0a0a';S.cfg.c2='#d4140f'}
-if(!S.ch)S.ch=[];if(!S.tk)S.tk=[];
+if(!S.ch)S.ch=[];if(!S.tk)S.tk=[];if(!S.assoc)S.assoc=[];
 var PW='<svg viewBox="0 0 32 32" aria-hidden="true"><g fill="currentColor"><ellipse cx="16" cy="21" rx="8" ry="6.5"/><circle cx="6.5" cy="13" r="3.2"/><circle cx="12.5" cy="7.5" r="3.2"/><circle cx="19.5" cy="7.5" r="3.2"/><circle cx="25.5" cy="13" r="3.2"/></g></svg>';
 function HERO(){return '<section class="hero"><p class="q">« Les chiens parlent mais seulement à ceux qui savent écouter »</p><h1>Bonjour Mickaël</h1><p class="dt">'+new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+'</p><div class="walk">'+[0,1,2,3,4].map(function(i){return '<span style="animation-delay:'+i*.35+'s">'+PW+'</span>'}).join('')+'</div></section>'}
 function ic(p){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'}
@@ -303,6 +303,7 @@ function vxl(){var t=td(),o=[];S.cl.forEach(function(c){c.dogs.forEach(function(
 function nin(k){var n=0;S.st.forEach(function(x){for(var d=x.a;d<x.b;d=dd(d,1))if(d.slice(0,7)==k)n++});return n}
 function alld(){return [].concat.apply([],S.cl.map(function(c){return c.dogs.map(function(d){return d.n})}))}
 function combo(sid,tid,items,ph){return '<select id="'+sid+'" data-f="'+tid+'" aria-label="'+ph+'"><option value="">'+ph+'</option>'+items.map(function(o){return '<option>'+esc(o)+'</option>'}).join('')+'</select><input id="'+tid+'" placeholder="ou écris un nom">'}
+function partyCombo(sid,tid,ph){return '<select id="'+sid+'" data-f="'+tid+'" aria-label="'+ph+'"><option value="">'+ph+'</option>'+S.cl.map(function(c){return '<option value="'+esc(c.n)+'">Client — '+esc(c.n)+'</option>'}).join('')+S.assoc.map(function(a){return '<option value="'+esc(a.n)+'">Association — '+esc(a.n)+'</option>'}).join('')+'</select><input id="'+tid+'" placeholder="ou écris un nom">'}
 function snap(){try{var d=td(),b=JSON.parse(localStorage.getItem('samitidog-bak')||'[]');if(b[0]&&b[0].d==d)b[0].s=S;else{b.unshift({d:d,s:S});b=b.slice(0,7)}localStorage.setItem('samitidog-bak',JSON.stringify(b))}catch(e){}}
 function bakUI(){var b=[];try{b=JSON.parse(localStorage.getItem('samitidog-bak')||'[]')}catch(e){}
 return '<h2>Versions enregistrées (7 derniers jours)</h2><div class="g">'+(b.map(function(x,i){return '<div class="row"><div><b>'+fr(x.d)+'</b><small>dernier état de la journée</small></div><button class="t" data-a="rest" data-i="'+i+'">Restaurer</button></div>'}).join('')||'<div class="row mu">Aucune version pour l’instant.</div>')+'</div>'}
@@ -364,7 +365,7 @@ function keep(c){var last=c&&c.m[c.m.length-1];if(!last||last.role!='assistant'|
 function nz(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
 function hits(){var q=nz(fq).trim(),o=[];if(!q)return '<div class="row mu">Tape un nom, un numéro ou un mot.</div>';
 function add(txt,title,sub,a,id){if(nz(txt).indexOf(q)>=0)o.push('<div class="row"><div><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></div><button class="t" data-a="'+a+'" data-id="'+id+'">Ouvrir</button></div>')}
-S.cl.forEach(function(c){add([c.n,c.ph,c.em,c.no].join(' '),c.n,'Client','ocl',c.id)});
+S.cl.forEach(function(c){add([c.n,c.ph,c.em,c.no].join(' '),c.n,'Client','ocl',c.id)});S.assoc.forEach(function(a){add([a.n,a.ph,a.em,a.no].join(' '),a.n,'Association','ocl',a.id)});
 dogs().forEach(function(x){add([x.d.n,x.d.b].concat((x.d.h||[]).map(function(e){return e.x})).join(' '),x.d.n,'Chien de '+x.c.n,'odog',x.k)});
 S.rdv.slice().sort(function(a,b){return a.d<b.d?1:-1}).forEach(function(r){add([r.dog,r.c,r.s,fr(r.d)].join(' '),r.dog+', '+fr(r.d)+' '+r.t,'Rendez-vous, '+r.s,'ordv',r.id)});
 (S.ch||[]).forEach(function(c){add(c.t+' '+c.m.map(function(m){return m.content}).join(' '),c.t,'Conversation','oconv',c.id)});
@@ -402,17 +403,18 @@ return '<h1>Agenda</h1>'+(msg?'<p class="msg">'+esc(msg)+'</p>':'')
 +'<datalist id="cn">'+opts(S.cl.map(function(c){return c.n}))+'</datalist><datalist id="dn">'+opts(dl)+'</datalist>'
 +'<h2>Agenda iPhone et Google</h2><div class="g"><div class="f"><button data-a="exp">Exporter (.ics)</button><label class="b t" style="cursor:pointer">Importer un .ics<input id="ics" type="file" accept=".ics,text/calendar" hidden></label><p class="mu w" style="margin:0">Export : ouvre le fichier sur l’iPhone pour tout ajouter à Calendrier. Import : exporte ton agenda iPhone ou Google en .ics, puis choisis le fichier ici. Ce n’est pas une synchro automatique.</p></div></div>'
 +(icsT?'<h2>Texte du fichier .ics</h2><div class="g"><div class="f"><textarea class="w" readonly>'+esc(icsT)+'</textarea></div></div>':'')},
-clients:function(){return '<h1>Clients</h1><div class="g"><div class="f"><input id="cn1" placeholder="Nom"><input id="cp" placeholder="Téléphone"><input id="ce" class="w" type="email" placeholder="E-mail"><input id="cd" placeholder="Chien"><input id="cb" placeholder="Race"><button class="w" data-a="addcl">Ajouter le client</button></div></div>'
-+'<h2>Fiches</h2><div class="g">'+(S.cl.map(function(c){return '<div class="row"><span class="av">'+esc((c.n||'?')[0].toUpperCase())+'</span><div><b>'+esc(c.n)+'</b><small>'+c.dogs.map(function(d){return esc(d.n)+(d.b?' ('+esc(d.b)+')':'')}).join(', ')+'</small>'
+clients:function(){return '<h1>Clients</h1><div class="g"><div class="f"><select id="ct" class="w" aria-label="Type de fiche"><option value="cl">Client</option><option value="assoc">Association</option></select><input id="cn1" placeholder="Nom du client ou de l’association"><input id="cp" placeholder="Téléphone"><input id="ce" class="w" type="email" placeholder="E-mail"><div id="client-dog-fields" class="w" style="display:contents"><input id="cd" placeholder="Chien"><input id="cb" placeholder="Race"></div><button class="w" data-a="addcl">Ajouter la fiche</button></div></div>'
++'<h2>Clients enregistrés</h2><div class="g">'+(S.cl.map(function(c){return '<div class="row"><span class="av">'+esc((c.n||'?')[0].toUpperCase())+'</span><div><b>'+esc(c.n)+'</b><small>'+c.dogs.map(function(d){return esc(d.n)+(d.b?' ('+esc(d.b)+')':'')}).join(', ')+(c.ph?' · '+esc(c.ph):'')+(c.em?' · '+esc(c.em):'')+'</small>'
 +'<div style="display:flex;gap:6px;margin-top:6px"><input id="nd'+c.id+'" placeholder="Autre chien"><button class="t" data-a="adddog" data-id="'+c.id+'">Ajouter</button></div>'+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+c.dogs.map(function(d,i){return '<button class="t" data-a="odog" data-id="'+c.id+','+i+'">Fiche de '+esc(d.n)+'</button>'}).join('')+'</div>'+vxs(c)+'<textarea data-cn="'+c.id+'" placeholder="Notes : comportement, séances, vaccins…" style="margin-top:6px;min-height:60px">'+esc(c.no||'')+'</textarea></div>'
-+(c.em?'<a class="b t" href="mailto:'+esc(c.em)+'">Mail</a>':'')+(c.ph?'<a class="b t" target="_blank" rel="noopener" href="'+wa(c.ph)+'">WhatsApp</a>':'')+'<button class="x" data-a="del" data-k="cl" data-id="'+c.id+'">Suppr.</button></div>'}).join('')||'<div class="row mu">Aucun client.</div>')+'</div>'},
++(c.em?'<a class="b t" href="mailto:'+esc(c.em)+'">Mail</a>':'')+(c.ph?'<a class="b t" target="_blank" rel="noopener" href="'+wa(c.ph)+'">WhatsApp</a>':'')+'<button class="x" data-a="del" data-k="cl" data-id="'+c.id+'">Suppr.</button></div>'}).join('')||'<div class="row mu">Aucun client.</div>')+'</div>'
++'<h2>Associations enregistrées</h2><div class="g">'+(S.assoc.map(function(a){return '<div class="row"><span class="av">A</span><div><b>'+esc(a.n)+'</b><small>Association'+(a.ph?' · '+esc(a.ph):'')+(a.em?' · '+esc(a.em):'')+'</small><textarea data-an="'+a.id+'" placeholder="Notes sur l’association…" style="margin-top:6px;min-height:60px">'+esc(a.no||'')+'</textarea></div>'+(a.em?'<a class="b t" href="mailto:'+esc(a.em)+'">Mail</a>':'')+(a.ph?'<a class="b t" target="_blank" rel="noopener" href="'+wa(a.ph)+'">WhatsApp</a>':'')+'<button class="x" data-a="del" data-k="assoc" data-id="'+a.id+'">Suppr.</button></div>'}).join('')||'<div class="row mu">Aucune association.</div>')+'</div>'},
 pension:function(){var t=td();
 return '<h1>Pension</h1>'+(msg?'<p class="msg">'+esc(msg)+'</p>':'')
-+'<div class="g"><div class="f"><select id="sb" class="w">'+opts(S.cfg.boxes.map(function(b){return b.n}))+'</select>'+combo('sds','sd',alld(),'Chien enregistré…')+''
++'<div class="g"><div class="f"><select id="sb" class="w">'+opts(S.cfg.boxes.map(function(b){return b.n}))+'</select>'+combo('sds','sd',alld(),'Chien enregistré…')+partyCombo('sps','sp','Client / association enregistré…')+''
 +'<input id="sa" type="date" value="'+t+'"><input id="sz" type="date" value="'+dd(t,3)+'"><button class="w" data-a="addst">Réserver le box</button></div></div>'
 +'<datalist id="dn">'+opts([].concat.apply([],S.cl.map(function(c){return c.dogs.map(function(d){return d.n})})))+'</datalist>'
 +'<h2>Boxes aujourd’hui</h2><div class="g">'+S.cfg.boxes.map(function(b){var o=S.st.filter(function(s){return s.box==b.n&&s.a<=t&&t<s.b})[0];return '<div class="row"><div><b>'+esc(b.n)+'</b><small>'+eur(b.p)+' par nuit</small></div><span class="mu">'+(o?esc(o.dog):'libre')+'</span></div>'}).join('')+'</div>'
-+'<h2>Séjours</h2><div class="g">'+(S.st.slice().sort(function(a,b){return a.a<b.a?-1:1}).map(function(s){return '<div class="row"><div><b>'+esc(s.dog)+'</b><small>'+esc(s.box)+', du '+fr(s.a)+' au '+fr(s.b)+' ('+nights(s.a,s.b)+' nuits)</small></div>'
++'<h2>Séjours</h2><div class="g">'+(S.st.slice().sort(function(a,b){return a.a<b.a?-1:1}).map(function(s){return '<div class="row"><div><b>'+esc(s.dog)+'</b><small>'+esc(s.box)+(s.client?' · '+(s.clientType=='assoc'?'Association : ':'Client : ')+esc(s.client):'')+', du '+fr(s.a)+' au '+fr(s.b)+' ('+nights(s.a,s.b)+' nuits)</small></div>'
 +'<button class="x" data-a="del" data-k="st" data-id="'+s.id+'">Suppr.</button></div>'}).join('')||'<div class="row mu">Aucun séjour.</div>')+'</div>'},
 form:function(){return '<h1>Formations</h1>'+(msg?'<p class="msg">'+esc(msg)+'</p>':'')
 +'<div class="g"><div class="f"><select id="ff" class="w">'+opts(S.cfg.form.map(function(f){return f.n}))+'</select>'+combo('fws','fw',S.cl.map(function(c){return c.n}),'Client enregistré…')+'<button class="w" data-a="addtr">Inscrire</button></div></div>'
@@ -449,12 +451,12 @@ keep:function(){var x=dog(v('kd')),c=sess();if(!x){toast('Choisis un chien',1);r
 tab:function(d){tab=d.t;msg='';an=true;R()},
 done:function(d){S.rdv.forEach(function(r){if(r.id==d.id)r.done=!r.done});U()},
 del:function(d){if(!confirm(d.k=='cl'?'Supprimer ce client, ses chiens, leurs historiques et ses notes ?':'Supprimer cet élément ?'))return;S[d.k]=S[d.k].filter(function(x){return x.id!=d.id});U()},
-addcl:function(){if(!v('cn1'))return;var c={id:uid(),n:v('cn1'),ph:v('cp'),em:v('ce'),dogs:[]};if(v('cd'))c.dogs.push({n:v('cd'),b:v('cb')});S.cl.push(c);U()},
+addcl:function(){if(!v('cn1'))return;var c={id:uid(),n:v('cn1'),ph:v('cp'),em:v('ce')};if(v('ct')=='assoc'){c.no='';S.assoc.push(c)}else{c.dogs=[];if(v('cd'))c.dogs.push({n:v('cd'),b:v('cb')});S.cl.push(c)}U()},
 adddog:function(d){var n=v('nd'+d.id);if(!n)return;S.cl.forEach(function(c){if(c.id==d.id)c.dogs.push({n:n,b:''})});U()},
 addrdv:function(){var r={id:uid(),d:v('rd'),t:v('rt'),c:v('rc'),dog:v('rg'),s:v('rs'),h:parseFloat(v('rh'))||1,done:false};if(!r.d||!r.t||!r.dog)return;if(r.t<'08:00'||r.t>='18:00'){msg='Horaires : de 8h à 18h.';fo=true;return R()}
 msg='';if(/^Balade/.test(r.s)&&!S.rdv.some(function(x){return x.dog==r.dog&&!/^Balade/.test(x.s)}))msg='Attention : '+r.dog+' n’a aucune séance individuelle. Les balades collectives demandent une séance avant.';
 S.rdv.push(r);fo=false;sd='';ca=r.d;U()},
-addst:function(){var s={id:uid(),box:v('sb'),dog:v('sd'),a:v('sa'),b:v('sz')};if(!s.dog||s.b<=s.a){msg='Dates ou chien invalides.';return R()}
+addst:function(){var party=v('sp'),assoc=S.assoc.filter(function(x){return x.n==party})[0];var s={id:uid(),box:v('sb'),dog:v('sd'),client:party,clientType:assoc?'assoc':(party?'cl':'') ,a:v('sa'),b:v('sz')};if(!s.dog||s.b<=s.a){msg='Dates ou chien invalides.';return R()}
 var c=S.st.filter(function(x){return x.box==s.box&&x.a<s.b&&s.a<x.b})[0];if(c){msg=s.box+' est déjà pris par '+c.dog+' du '+fr(c.a)+' au '+fr(c.b)+'.';return R()}
 var dg=null;S.cl.forEach(function(c){c.dogs.forEach(function(d){if(d.n==s.dog)dg=d})});
 msg=!dg?'':!dg.v?'Attention : vaccin non renseigné pour '+s.dog+'. Séjour enregistré.':dg.v<s.b?'Attention : le vaccin de '+s.dog+' expire le '+fr(dg.v)+', avant la fin du séjour. Séjour enregistré.':'';S.st.push(s);U()},
@@ -518,6 +520,8 @@ else if(t.id=='ics'&&t.files[0]){var r1=new FileReader();r1.onload=function(){A.
 else if(t.dataset.f){var tg=document.getElementById(t.dataset.f);if(tg)tg.value=t.value;if(t.id=='rcs'){var cc=S.cl.filter(function(x){return x.n==t.value})[0],gs=document.getElementById('rgs'),dg=cc?cc.dogs.map(function(d){return d.n}):alld();gs.innerHTML='<option value="">Chien enregistré…</option>'+dg.map(function(n){return '<option>'+esc(n)+'</option>'}).join('');document.getElementById('rg').value='';if(cc&&dg.length==1){gs.selectedIndex=1;document.getElementById('rg').value=dg[0]}}}
 else if(t.dataset.vx){var q2=t.dataset.vx.split(',');S.cl.forEach(function(c){if(c.id==q2[0]&&c.dogs[+q2[1]])c.dogs[+q2[1]].v=t.value});U()}
 else if(t.dataset.cn){S.cl.forEach(function(c){if(c.id==t.dataset.cn)c.no=t.value});save()}
+else if(t.dataset.an){S.assoc.forEach(function(a){if(a.id==t.dataset.an)a.no=t.value});save()}
+else if(t.id=='ct'){var df=document.getElementById('client-dog-fields');if(df)df.style.display=t.value=='assoc'?'none':'contents'}
 else if(t.id=='ak'){try{localStorage.setItem('samitidog-key',t.value.trim())}catch(e){}toast('Clé enregistrée')}
 else if(t.id=='c1'||t.id=='c2'){S.cfg[t.id]=t.value;save();R()}
 else if(t.id=='lg'&&t.files[0]){var rd0=new FileReader();rd0.onload=function(){S.cfg.logo=rd0.result;U()};rd0.readAsDataURL(t.files[0])}});
