@@ -149,6 +149,13 @@ main.wide>.cal{max-width:none}
 .bub.a{line-height:1.62;padding:15px 17px}
 .bub.a .chat-line{margin:4px 0}
 .bub.a .chat-gap{height:15px}
+.bub.a .chat-thinking{display:flex;align-items:center;gap:6px;min-width:52px;padding:8px 2px}
+.bub.a .chat-thinking i{display:block;width:8px;height:8px;border-radius:50%;background:var(--ac);opacity:.35;animation:chatDot 1s ease-in-out infinite}
+.bub.a .chat-thinking i:nth-child(2){animation-delay:.16s}
+.bub.a .chat-thinking i:nth-child(3){animation-delay:.32s}
+@keyframes chatDot{0%,60%,100%{transform:translateY(0);opacity:.3}30%{transform:translateY(-7px);opacity:1}}
+@media(prefers-reduced-motion:reduce){.bub.a .chat-thinking i{animation:none;opacity:.8}}
+
 .bub.a strong{color:var(--ac);font-weight:750}
 .bub.a .chat-heading{display:flex;flex-direction:column;gap:4px;font-weight:800;font-size:1.04em;letter-spacing:.01em;color:var(--tx);padding:11px 13px;margin:19px 0 9px;border:1px solid color-mix(in srgb,var(--ac) 30%,var(--ln));border-left:4px solid var(--ac);background:color-mix(in srgb,var(--ac) 13%,var(--card));border-radius:11px;box-shadow:0 2px 7px rgba(0,0,0,.045)}
 .bub.a .chat-heading:first-child{margin-top:2px}
@@ -536,20 +543,22 @@ function sess(){S.ch=S.ch||[];var c=S.ch.filter(function(x){return x.id==S.cc})[
 function newS(){S.ch=S.ch||[];var c={id:uid(),t:'Nouvelle conversation',m:[],ts:Date.now()};S.ch.unshift(c);S.cc=c.id;return c}
 function chatFormat(s){
  var x=esc(s).replace(/\r\n?/g,'\n');
+ if(x.trim()==='…'||x.trim()==='...')return '<div class="chat-thinking" role="status" aria-label="Samitidog prépare une réponse"><i></i><i></i><i></i></div>';
  x=x.replace(/`([^`]+)`/g,'<code>$1</code>');
  x=x.replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>');
  x=x.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g,'$1<em>$2</em>');
  return x.split('\n').map(function(line){
-  if(!line.trim())return '<div class="chat-gap"></div>';
-  if(/^#{1,3}\s+/.test(line)){
-   var h=line.replace(/^#{1,3}\s+/,'').trim(),p=h.split(/\s*:\s*/);
-   return '<div class="chat-heading"><span>'+p.shift()+'</span>'+(p.length?'<small>'+p.join(' : ')+'</small>':'')+'</div>';
+  var raw=line.trim();
+  if(!raw)return '<div class="chat-gap"></div>';
+  if(/^#{1,3}\s+/.test(raw))raw=raw.replace(/^#{1,3}\s+/,'');
+  var strong=raw.match(/^<strong>([^<]+)<\/strong>\s*:?[ \t]*(.*)$/);
+  if(strong){
+   var title=strong[1].replace(/\s*:\s*$/,'').trim(),desc=strong[2].replace(/^:\s*/,'').trim();
+   return '<div class="chat-heading"><span>'+title+'</span>'+(desc?'<small>'+desc+'</small>':'')+'</div>';
   }
-  if(/^<strong>[^<]+<\/strong>$/.test(line.trim())){
-   var h=line.trim().replace(/^<strong>|<\/strong>$/g,''),p=h.split(/\s*:\s*/);
-   return '<div class="chat-heading"><span>'+p.shift().replace(/:$/,'')+'</span>'+(p.length?'<small>'+p.join(' : ')+'</small>':'')+'</div>';
-  }
-  if(/^\s*[•\-]\s+/.test(line))return '<div class="chat-list-item">• '+line.replace(/^\s*[•\-]\s+/,'')+'</div>';
+  if(/^\s*[•\-]\s+/.test(raw))return '<div class="chat-list-item">• '+raw.replace(/^\s*[•\-]\s+/,'')+'</div>';
+  var category=raw.match(/^(Agenda|Clients?|Associations?|Pension|Formations?|Chiens?|Séances|Rendez-vous|Paramètres|Statistiques|Factures?|Documents?)(?:\s*:\s*(.*))?$/i);
+  if(category)return '<div class="chat-heading"><span>'+category[1]+'</span>'+(category[2]?'<small>'+category[2]+'</small>':'')+'</div>';
   return '<div class="chat-line">'+line+'</div>';
  }).join('');
 }
