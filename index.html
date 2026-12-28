@@ -525,15 +525,12 @@ var TPL=[['Compte rendu','Rédige le compte rendu de séance pour le propriétai
 function sess(){S.ch=S.ch||[];var c=S.ch.filter(function(x){return x.id==S.cc})[0];return c||S.ch[0]}
 function newS(){S.ch=S.ch||[];var c={id:uid(),t:'Nouvelle conversation',m:[],ts:Date.now()};S.ch.unshift(c);S.cc=c.id;return c}
 function chatFormat(s){
- var x=esc(s).replace(/
-?/g,'
-');
+ var x=esc(s).replace(/\r\n?/g,'\n');
  x=x.replace(/`([^`]+)`/g,'<code>$1</code>');
- x=x.replace(/**([^*\n]+)**/g,'<strong>$1</strong>');
+ x=x.replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>');
  x=x.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g,'$1<em>$2</em>');
  x=x.replace(/^\s*[-•]\s+(.+)$/gm,'<span class="chat-list-item">• $1</span>');
- return x.replace(/
-/g,'<br>');
+ return x.replace(/\n/g,'<br>');
 }
 function bub(m,i){return '<div class="bub '+(m.role=='user'?'u':'a')+'" id="cl'+i+'">'+chatFormat(m.content)+'</div>'}
 function CHAT(){S.ch=S.ch||[];var c=sess(),ms=c?c.m:[];
