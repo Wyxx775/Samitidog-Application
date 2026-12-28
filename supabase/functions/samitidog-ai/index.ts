@@ -29,7 +29,7 @@ serve(async (req) => {
     const payload: Record<string, unknown> = {
       model: Deno.env.get("NVIDIA_MODEL") || "nvidia/nemotron-3.5-lightning-30b-a3b",
       messages: body.messages,
-      max_tokens: 4096,
+      max_tokens: 2048,
       temperature: 0.4,
       stream: false,
     };
@@ -40,9 +40,9 @@ serve(async (req) => {
     }
 
     let lastError = "NVIDIA n'a pas répondu.";
-    for (let attempt = 1; attempt <= 2; attempt++) {
+    for (let attempt = 1; attempt <= 1; attempt++) {
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 90000);
+      const timeout = setTimeout(() => controller.abort(), 60000);
       try {
         const upstream = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
           method: "POST",
