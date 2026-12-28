@@ -150,7 +150,7 @@ main.wide>.cal{max-width:none}
 .bub.a .chat-line{margin:4px 0}
 .bub.a .chat-gap{height:15px}
 .bub.a strong{color:var(--ac);font-weight:750}
-.bub.a .chat-heading{display:flex;flex-direction:column;gap:3px;font-weight:800;font-size:1.02em;letter-spacing:.01em;color:var(--tx);padding:8px 11px;margin:17px 0 8px;border-left:3px solid var(--ac);background:color-mix(in srgb,var(--ac) 7%,var(--bg));border-radius:0 9px 9px 0}
+.bub.a .chat-heading{display:flex;flex-direction:column;gap:4px;font-weight:800;font-size:1.04em;letter-spacing:.01em;color:var(--tx);padding:11px 13px;margin:19px 0 9px;border:1px solid color-mix(in srgb,var(--ac) 30%,var(--ln));border-left:4px solid var(--ac);background:color-mix(in srgb,var(--ac) 13%,var(--card));border-radius:11px;box-shadow:0 2px 7px rgba(0,0,0,.045)}
 .bub.a .chat-heading:first-child{margin-top:2px}
 .bub.a .chat-heading small{font-size:.78em;font-weight:500;line-height:1.4;color:var(--mu);letter-spacing:0}
 .bub.a .chat-list-item{display:block;margin:7px 0 7px 5px;padding:2px 0 2px 12px;border-left:2px solid color-mix(in srgb,var(--ac) 45%,var(--ln));background:transparent;line-height:1.55}
@@ -547,7 +547,7 @@ function chatFormat(s){
   }
   if(/^<strong>[^<]+<\/strong>$/.test(line.trim())){
    var h=line.trim().replace(/^<strong>|<\/strong>$/g,''),p=h.split(/\s*:\s*/);
-   if(p.length>1)return '<div class="chat-heading"><span>'+p.shift()+'</span><small>'+p.join(' : ')+'</small></div>';
+   return '<div class="chat-heading"><span>'+p.shift().replace(/:$/,'')+'</span>'+(p.length?'<small>'+p.join(' : ')+'</small>':'')+'</div>';
   }
   if(/^\s*[•\-]\s+/.test(line))return '<div class="chat-list-item">• '+line.replace(/^\s*[•\-]\s+/,'')+'</div>';
   return '<div class="chat-line">'+line+'</div>';
