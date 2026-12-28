@@ -524,7 +524,18 @@ return '<h2>Versions enregistrées (7 derniers jours)</h2><div class="g">'+(b.ma
 var TPL=[['Compte rendu','Rédige le compte rendu de séance pour le propriétaire à partir de mes notes. Notes : '],['Plan 4 semaines','Crée un plan de travail sur 4 semaines pour ce chien, semaine par semaine. Infos : '],['Nouvelles de pension','Rédige des nouvelles de pension chaleureuses pour le propriétaire. Infos : '],['Post réseaux','Rédige un post Facebook et Instagram à partir de ces notes : '],['Réponse avis','Rédige une réponse professionnelle et chaleureuse à cet avis ou message : ']];
 function sess(){S.ch=S.ch||[];var c=S.ch.filter(function(x){return x.id==S.cc})[0];return c||S.ch[0]}
 function newS(){S.ch=S.ch||[];var c={id:uid(),t:'Nouvelle conversation',m:[],ts:Date.now()};S.ch.unshift(c);S.cc=c.id;return c}
-function bub(m,i){return '<div class="bub '+(m.role=='user'?'u':'a')+'" id="cl'+i+'">'+esc(m.content)+'</div>'}
+function chatFormat(s){
+ var x=esc(s).replace(/
+?/g,'
+');
+ x=x.replace(/`([^`]+)`/g,'<code>$1</code>');
+ x=x.replace(/**([^*\n]+)**/g,'<strong>$1</strong>');
+ x=x.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g,'$1<em>$2</em>');
+ x=x.replace(/^\s*[-•]\s+(.+)$/gm,'<span class="chat-list-item">• $1</span>');
+ return x.replace(/
+/g,'<br>');
+}
+function bub(m,i){return '<div class="bub '+(m.role=='user'?'u':'a')+'" id="cl'+i+'">'+chatFormat(m.content)+'</div>'}
 function CHAT(){S.ch=S.ch||[];var c=sess(),ms=c?c.m:[];
 var ids=S.ch.map(function(x){return x.id});pick=pick.filter(function(i){return ids.indexOf(i)>=0});if(!S.ch.length)selm=false;
 return '<h1>Samitidog</h1><div class="cc"><div class="cl">'+(selm
@@ -693,9 +704,9 @@ var ds=g('DTSTART').match(/(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d))?/);if(!ds)return
 S.rdv.push({id:id,d:ds[1]+'-'+ds[2]+'-'+ds[3],t:(ds[4]||'09')+':'+(ds[5]||'00'),c:'',dog:g('SUMMARY')||'Événement',s:S.cfg.serv[0]?S.cfg.serv[0].n:'',done:false});n++});
 msg=n+' événement(s) importé(s). Les heures sont lues telles quelles, sans fuseau.';U()},
 send:async function(){var q=v('cq');if(!q||busy)return;pq='';var c=sess()||newS();if(!c.m.length)c.t=q.slice(0,32);c.m.push({role:'user',content:q});c.m.push({role:'assistant',content:'…'});c.ts=Date.now();busy=true;R();var ix=c.m.length-1,
-sys='Tu es l’assistant de Mickaël, éducateur canin (Samitidog, Le Pin, 77). Nous sommes le '+new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' ('+td()+'). Utilise les outils pour lire et modifier l’agenda (de 8h à 18h), les clients, la pension et les formations. Pour les textes (compte rendu, plan, nouvelles de pension, posts, réponses), écris-les prêts à envoyer, ton simple et chaleureux. Réponds en français, brièvement. Si une information manque (date, heure, chien), demande-la.\n\n',
+sys='Tu es l’assistant de Mickaël, éducateur canin (Samitidog, Le Pin, 77). Nous sommes le '+new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' ('+td()+'). Utilise les outils pour lire et modifier l’agenda (de 8h à 18h), les clients, la pension et les formations. Pour les textes (compte rendu, plan, nouvelles de pension, posts, réponses), écris-les prêts à envoyer, ton simple et chaleureux. Réponds en français, brièvement. Mets en forme tes réponses avec le Markdown lorsque c’est utile : **gras** pour les éléments importants, listes avec des tirets, et *italique* avec parcimonie. N’écris pas les marqueurs Markdown si tu peux les éviter : utilise-les normalement pour que l’application les affiche en forme. Tu peux ajouter quelques émojis pertinents pour rendre le ton chaleureux (par exemple 🐶, 👍 ou 😊), mais reste sobre : généralement 0 à 2 par message, jamais à chaque phrase. Si une information manque (date, heure, chien), demande-la.\n\n',
 msgs=c.m.slice(0,ix).map(function(m,k){return {role:m.role,content:(k==0?sys:'')+m.content}});
-try{var sm=window.samitidogAI;if(!sm)throw {code:'none'};var o=await sm(msgs,{cache:false,tools:TOOLS(),onText:function(z){c.m[ix].content=z.text;var e=document.getElementById('cl'+ix);if(e)e.textContent=z.text;var h=document.querySelector('.chat');if(h)h.scrollTop=h.scrollHeight}});c.m[ix].content=o.text||'Fait.'}
+try{var sm=window.samitidogAI;if(!sm)throw {code:'none'};var o=await sm(msgs,{cache:false,tools:TOOLS(),onText:function(z){c.m[ix].content=z.text;var e=document.getElementById('cl'+ix);if(e)e.innerHTML=chatFormat(z.text);var h=document.querySelector('.chat');if(h)h.scrollTop=h.scrollHeight}});c.m[ix].content=o.text||'Fait.'}
 catch(e){c.m[ix].content='Erreur Samitidog : '+((e&&e.message)||String(e)||'réponse inconnue.')}
 finally{busy=false;U()}},
 newc:function(){var c=sess();if(!c||c.m.length)newS();else S.cc=c.id;U()},
